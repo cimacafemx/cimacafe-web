@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Pedidos · CIMA</title>
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="apple-touch-icon" href="../img/icono.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,900&family=Fraunces:opsz,wght,SOFT@9..144,300..600,0..100&family=Fredoka:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../latas/latas.css">
+<script type="module" src="pedidos.js"></script>
+</head>
+<body>
+<header class="header"><div class="env">
+  <img src="../img/logo.png" alt="CIMA" width="1200" height="435">
+  <span class="mini" id="quien"></span>
+</div></header>
+
+<main class="env">
+  <form id="entrar" class="paso" hidden>
+    <h1 class="h2">Pedidos de latas</h1>
+    <div class="campos">
+      <label class="campo"><span>Usuario</span><select name="usuario"><option value="sucursal">Sucursal</option><option value="diego">Diego</option></select></label>
+      <label class="campo"><span>Contraseña</span><input name="clave" type="password" autocomplete="current-password" required></label>
+      <p class="error" id="error-entrar" role="alert" hidden></p>
+      <button class="btn ancho">Entrar</button>
+    </div>
+  </form>
+
+  <div id="panel" hidden>
+    <div id="alerta"></div>
+    <nav class="pestanas" id="pestanas" aria-label="Secciones"></nav>
+    <section id="vista"></section>
+  </div>
+</main>
+</body>
+</html>

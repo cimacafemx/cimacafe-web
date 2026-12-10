@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Galleta en lata · CIMA</title>
+<meta name="description" content="Galleta en lata CIMA: 600 g de galleta para hasta 7 personas, hecha y horneada diariamente en CIMA. Pídela con anticipación y pasa por ella.">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="apple-touch-icon" href="../img/icono.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,900&family=Fraunces:opsz,wght,SOFT@9..144,300..600,0..100&family=Fredoka:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="latas.css">
+<script type="module" src="latas.js"></script>
+</head>
+<body>
+<header class="header"><div class="env">
+  <a href="../"><img src="../img/logo.png" alt="CIMA" width="1200" height="435"></a>
+  <a class="mini" href="https://www.instagram.com/cimacafe.mx/" target="_blank" rel="noopener">@cimacafe.mx</a>
+</div></header>
+
+<main class="env" id="app">
+  <section class="hero">
+    <span class="dato">tanda limitada</span>
+    <h1 class="h1">Galleta en lata</h1>
+    <p>600 g de galleta para hasta 7 personas, hecha y horneada diariamente en CIMA. Pídela con anticipación y pasa por ella.</p>
+    <div class="sellos"><span class="sello">$490 por lata</span><span class="sello">Recoge desde las 11 am</span><span class="sello">Pago por transferencia</span></div>
+  </section>
+
+  <div id="cerrado" class="aviso" hidden></div>
+
+  <form id="forma" novalidate hidden>
+    <section class="paso">
+      <header><span class="dato">01</span><h2 class="h2">Elige tus latas</h2></header>
+      <div class="latas" id="latas"></div>
+    </section>
+
+    <section class="paso">
+      <header><span class="dato">02</span><h2 class="h2">¿Dónde la recoges?</h2></header>
+      <div class="opciones" id="sucursales"></div>
+    </section>
+
+    <section class="paso">
+      <header><span class="dato">03</span><h2 class="h2">¿Qué día y a qué hora?</h2></header>
+      <div class="dias" id="dias" role="group" aria-label="Día de recogida"></div>
+      <p class="chico suave" id="nota-dia"></p>
+      <div class="horas" id="horas" role="group" aria-label="Hora de recogida"></div>
+    </section>
+
+    <section class="paso">
+      <header><span class="dato">04</span><h2 class="h2">Tus datos</h2></header>
+      <div class="campos">
+        <label class="campo"><span>Nombre</span><input name="nombre" autocomplete="name" maxlength="80" required></label>
+        <label class="campo"><span>WhatsApp (10 dígitos)</span><input name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" required></label>
+        <p class="chico suave">¿Necesitas factura? En tu ticket viene un código para que la generes tú mismo.</p>
+      </div>
+    </section>
+
+    <p class="chico suave nota-pago">No hay reembolsos con menos de 3 horas de anticipación.</p>
+
+    <div class="barra"><div class="env">
+      <p class="error" id="error" role="alert" hidden></p>
+      <div class="total"><span id="resumen">Elige tus latas</span><b id="total">$0</b></div>
+      <button class="btn ancho" type="submit" id="apartar">Apartar y pagar</button>
+    </div></div>
+  </form>
+
+  <section id="pago" class="paso" hidden></section>
+</main>
+
+<footer class="env pie">
+  <span>CIMA · Virgilio 90, Polanco · CDMX</span>
+  <span>¿Más de 10 latas? Escríbenos por Instagram y te cotizamos.</span>
+  <details class="privacidad" id="privacidad">
+    <summary>Aviso de privacidad</summary>
+    <p>Base Café (CIMA) guarda tu nombre y tu WhatsApp para preparar tu pedido, avisarte y entregártelo. No los usamos para publicidad ni los compartimos. La foto de tu comprobante se borra 90 días después de entregar el pedido. Para corregir o borrar tus datos, escríbenos por Instagram a @cimacafe.mx.</p>
+  </details>
+</footer>
+</body>
+</html>
