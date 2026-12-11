@@ -40,7 +40,7 @@ async function arrancar() {
   if (!sesion) { $("#entrar").hidden = false; return; }
   $("#entrar").hidden = true;
   $("#panel").hidden = false;
-  $("#quien").innerHTML = `${sesion.usuario === "diego" ? "Diego" : "Sucursal"} · <a href="#" id="salir">Salir</a>`;
+  $("#quien").innerHTML = `${sesion.rol === "admin" ? "Admin" : "Sucursal"} · <a href="#" id="salir">Salir</a>`;
   $("#salir").onclick = (e) => { e.preventDefault(); salir(); };
   const tabs = PESTANAS[sesion.rol];
   pestana ??= tabs[0][0];
