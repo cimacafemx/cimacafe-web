@@ -90,6 +90,9 @@ async function mostrar(silencio = false) {
   }
 }
 
+const ventana = (v) => `${hora12(v.slice(0, 5))} a ${hora12(v.slice(6))}`;
+const estadoDe = (p) => (p.en_camino_en && p.estado === "lista" ? "En camino" : ESTADOS[p.estado]);
+const lineaEnvio = (p) => (p.tipo === "envio" ? `<div class="chico"><b>Envío</b> (zona ${p.entrega.zona}, ${pesos(p.envio)}) · ${esc(p.entrega.calle)}, ${esc(p.entrega.colonia)}, CP ${esc(p.entrega.cp)} · recibe ${esc(p.entrega.recibe)} <a href="tel:${esc(p.entrega.tel)}">${esc(p.entrega.tel)}</a></div>` : "");
 const listaLatas = (detalle) => Object.entries(detalle).map(([id, c]) => `${c} × ${esc(latas[id] || id)}`).join(" · ");
 const wa = (n) => `https://wa.me/52${n}`;
 
@@ -98,9 +101,10 @@ function tarjetaAdmin(p) {
     ? `<div class="acciones"><button class="btn chico verde" data-a="aprobar" data-f="${p.folio}">Aprobar</button><button class="btn chico rojo" data-a="rechazar" data-f="${p.folio}">Rechazar</button></div>` : "";
   const vence = p.estado === "apartado" ? ` · vence ${new Date(p.vence).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" })}` : "";
   return `<article class="pedido">
-    <div class="arriba"><b>${esc(p.nombre)}</b><span class="etiqueta ${p.estado}">${ESTADOS[p.estado]}${vence}</span></div>
-    <div>${listaLatas(p.detalle)} · <b>${pesos(p.total)}</b></div>
-    <div class="chico suave">${esc(NOMBRES[p.sucursal])} · ${fechaLarga(p.fecha)} · ${hora12(p.hora)} · ${esc(p.folio)}</div>
+    <div class="arriba"><b>${esc(p.nombre)}</b><span class="etiqueta ${p.estado}">${estadoDe(p)}${vence}</span></div>
+    <div>${listaLatas(p.detalle)} · <b>${pesos(p.total)}</b>${p.tipo === "envio" ? " (incluye envío)" : ""}</div>
+    <div class="chico suave">${p.tipo === "envio" ? `Envío · ${fechaLarga(p.fecha)} · ${ventana(p.entrega.ventana)}` : `${esc(NOMBRES[p.sucursal])} · ${fechaLarga(p.fecha)} · ${hora12(p.hora)}`} · ${esc(p.folio)}</div>
+    ${lineaEnvio(p)}
     <div class="chico"><a href="${wa(p.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${esc(p.whatsapp)}</a>${p.motivo ? ` · ${esc(p.motivo)}` : ""}</div>
     ${p.comprobante ? `<button class="btn chico linea" data-a="ver" data-f="${p.folio}">Ver comprobante</button><div id="comp-${p.folio}"></div>` : p.estado === "apartado" ? `<p class="chico suave">Aún no sube comprobante.</p>` : ""}
     ${botones}
@@ -167,10 +171,14 @@ async function vistaSucursal(v, silencio) {
   v.dataset.huella = JSON.stringify(r.pedidos);
   const manana = new Date(Date.parse(r.hoy + "T12:00:00Z") + 86400000).toISOString().slice(0, 10);
   const bloque = (f, titulo) => {
-    const ps = r.pedidos.filter((p) => p.fecha === f);
-    const pend = ps.filter((p) => p.estado !== "entregada").reduce((s, p) => s + p.n_latas, 0);
+    const todos = r.pedidos.filter((p) => p.fecha === f);
+    const ps = todos.filter((p) => p.tipo !== "envio"), envios = todos.filter((p) => p.tipo === "envio");
+    const pend = todos.filter((p) => p.estado !== "entregada").reduce((s, p) => s + p.n_latas, 0);
     return `<h2 class="h2" style="margin-top:18px">${titulo}</h2><p class="chico suave">${fechaLarga(f)} · ${pend} latas por entregar</p>
-      <div class="lista">${ps.map(tarjetaSucursal).join("") || `<p class="suave">Sin pedidos.</p>`}</div>`;
+      <div class="lista">${ps.map(tarjetaSucursal).join("") || `<p class="suave">Sin pedidos para recoger.</p>`}</div>
+      ${envios.length ? `<h3 class="h2" style="margin-top:14px;font-size:20px">Envíos · ${fechaLarga(f)}</h3>
+        <p class="chico suave">Cuando salga: pide el repartidor en Lalamove o Uber (moto «Regular», o «Agrupado» si alcanza la ventana) y págalo con la tarjeta de CIMA.</p>
+        <div class="lista">${envios.map(tarjetaEnvio).join("")}</div>` : ""}`;
   };
   v.innerHTML = `<div class="acciones" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       ${Object.entries(NOMBRES).map(([id, n]) => `<button class="btn chico ${id === suc ? "" : "linea"}" data-suc="${id}">${n}</button>`).join("")}
@@ -183,11 +191,12 @@ async function vistaSucursal(v, silencio) {
     const b = e.target.closest("[data-a]");
     if (!b) return;
     const p = r.pedidos.find((x) => x.folio === b.dataset.f);
-    if (b.dataset.a === "entregada" && !confirm(`¿Entregaste el pedido ${p.folio} a ${p.nombre}?\n\nRegístralo en Polo como venta pagada con TRANSFERENCIA: ${pesos(p.total)}.`)) return;
+    if (b.dataset.a === "en_camino" && !confirm(`Pide el repartidor en Lalamove o Uber: moto «Regular», o «Agrupado» si alcanza la ventana. Págalo con la tarjeta de CIMA.\n\nDirección: ${p.entrega.calle}, ${p.entrega.colonia}, CP ${p.entrega.cp}${p.entrega.referencias ? ` (${p.entrega.referencias})` : ""}\nRecibe: ${p.entrega.recibe} · ${p.entrega.tel}\n\n¿Ya salió con el repartidor?`)) return;
+    if (b.dataset.a === "entregada" && !confirm(`¿Entregaste el pedido ${p.folio} ${p.tipo === "envio" ? `a ${p.entrega.recibe}` : `a ${p.nombre}`}?\n\nRegístralo en Polo como venta pagada con TRANSFERENCIA: ${pesos(p.total)}${p.tipo === "envio" ? ` (incluye envío ${pesos(p.envio)})` : ""}.`)) return;
     b.disabled = true;
     try {
       await llamar(`/api/pedidos/${p.folio}/${b.dataset.a}`, { metodo: "POST", datos: {} });
-      toast(b.dataset.a === "entregada" ? "Entregada. Regístralo en Polo como transferencia." : "Marcada como lista.");
+      toast(b.dataset.a === "entregada" ? "Entregada. Regístralo en Polo como transferencia." : b.dataset.a === "en_camino" ? "En camino: el cliente ya lo ve." : "Marcada como lista.");
       mostrar(true);
     } catch (err) {
       toast(err.message);
@@ -206,6 +215,22 @@ function tarjetaSucursal(p) {
     <div><b>${esc(p.nombre)}</b> · ${listaLatas(p.detalle)}</div>
     <div class="chico suave">Pedido ${esc(p.folio)} · ${pesos(p.total)}</div>
     ${botones}
+  </article>`;
+}
+
+function tarjetaEnvio(p) {
+  const e = p.entrega;
+  const clase = p.estado === "entregada" ? "entregado" : p.estado === "lista" ? "lista-ok" : "";
+  const sig = p.estado === "aprobado" ? `<button class="btn chico linea" data-a="lista" data-f="${p.folio}">Lista</button>`
+    : p.estado === "lista" && !p.en_camino_en ? `<button class="btn chico amarillo" data-a="en_camino" data-f="${p.folio}">En camino</button>`
+    : p.estado === "lista" ? `<button class="btn chico verde" data-a="entregada" data-f="${p.folio}">Entregada</button>` : "";
+  return `<article class="pedido ${clase}">
+    <div class="arriba"><span class="hora-grande">${ventana(e.ventana)}</span><span class="etiqueta ${p.estado}">${estadoDe(p)}</span></div>
+    <div><b>${esc(e.recibe)}</b> · ${listaLatas(p.detalle)}</div>
+    <div>${esc(e.calle)}, ${esc(e.colonia)}, CP ${esc(e.cp)}${e.referencias ? `<br><span class="chico suave">${esc(e.referencias)}</span>` : ""}</div>
+    <div class="chico">Tel. de quien recibe: <a href="tel:${esc(e.tel)}">${esc(e.tel)}</a></div>
+    <div class="chico suave">Pedido ${esc(p.folio)} · pagó ${esc(p.nombre)} · ${pesos(p.total)} con envío</div>
+    ${sig ? `<div class="acciones">${sig}</div>` : ""}
   </article>`;
 }
 
@@ -245,10 +270,29 @@ function vistaAjustes(v, r) {
     <p class="chico suave">Lo apagado se ve en la página como «Coming soon».</p>
     ${r.activas.sucursales.map((x) => `<label class="check"><input type="checkbox" name="suc-${x.id}" ${x.activa ? "checked" : ""}><span>Sucursal ${esc(x.nombre)}</span></label>`).join("")}
     ${r.activas.latas.map((x) => `<label class="check"><input type="checkbox" name="lata-${x.id}" ${x.activa ? "checked" : ""}><span>Lata ${esc(x.nombre)}</span></label>`).join("")}
+    <h2 class="h2" style="margin-top:12px">Envío a domicilio</h2>
+    <p class="chico suave">Sale de Polanco y usa el mismo cupo del día. Se pide con un día de anticipación. Zona 1: hasta 3 km · Zona 2: 3 a 7 km · Zona 3: 7 a 12 km. Sin tarifa, esa zona no recibe envíos.</p>
+    ${[1, 2, 3].map((z) => `<label class="campo"><span>Tarifa zona ${z} (pesos; vacío = sin envío) · ${r.envio.cps[z] || 0} códigos postales</span><input name="tarifa_z${z}" type="number" min="0" max="5000" value="${r.envio.tarifas[z] || ""}"></label>`).join("")}
+    <label class="campo"><span>Horarios de entrega (separados por coma)</span><input name="ventanas" autocomplete="off" value="${esc(r.envio.ventanas.join(", "))}"></label>
+    <label class="check"><input type="checkbox" name="envio_activo" ${r.envio.activo ? "checked" : ""}><span>Mostrar «Envío a domicilio» en la página${r.envio.visible ? " (se ve hoy)" : ""}</span></label>
+    <div class="campo"><span>Zona de un código postal</span>
+      <div style="display:flex;gap:8px"><input name="cp" inputmode="numeric" maxlength="5" placeholder="11560" style="flex:1">
+        <select name="cp_zona" style="flex:1"><option value="">—</option><option value="1">Zona 1</option><option value="2">Zona 2</option><option value="3">Zona 3</option><option value="0">No llegamos</option></select></div>
+      <span class="chico suave" id="cp-info">Escribe un CP para ver su zona; elige otra para corregirla y guarda.</span></div>
     <p class="error" id="error-aj" hidden></p>
     <button class="btn ancho">Guardar</button>
     <p class="chico suave">Las latas que se venden en barra también usan latas vacías: si vendes en tienda, baja el número de «quedan».</p>
   </form>`;
+  const fcp = $("#aj").elements.cp, fz = $("#aj").elements.cp_zona;
+  fcp.oninput = async () => {
+    fcp.value = fcp.value.replace(/\D/g, "");
+    fz.value = fz.dataset.antes = "";
+    if (fcp.value.length < 5) return ($("#cp-info").textContent = "Escribe un CP para ver su zona; elige otra para corregirla y guarda.");
+    const c = await llamar(`/api/admin/cp/${fcp.value}`).catch((err) => ({ error: err.message }));
+    if (c.cp !== fcp.value) return;
+    fz.value = fz.dataset.antes = c.zona ?? "";
+    $("#cp-info").textContent = c.zona == null ? "Ese CP no está en la lista: elige su zona y guarda." : `${c.nombre || "CP " + c.cp}${c.km != null ? ` · ${c.km} km en línea recta` : ""} · ${c.zona ? `zona ${c.zona}` : "no llegamos"}`;
+  };
   $("#aj").onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target.elements;
@@ -261,6 +305,14 @@ function vistaAjustes(v, r) {
     for (const x of r.activas.sucursales) if (f[`suc-${x.id}`].checked !== x.activa) activas.sucursales[x.id] = f[`suc-${x.id}`].checked;
     for (const x of r.activas.latas) if (f[`lata-${x.id}`].checked !== x.activa) activas.latas[x.id] = f[`lata-${x.id}`].checked;
     if (Object.keys(activas.sucursales).length || Object.keys(activas.latas).length) datos.activas = activas;
+    for (const z of [1, 2, 3]) {
+      const t = f[`tarifa_z${z}`].value.trim() === "" ? null : +f[`tarifa_z${z}`].value;
+      if (t !== (r.envio.tarifas[z] || null)) datos[`tarifa_z${z}`] = t;
+    }
+    const vs = f.ventanas.value.split(",").map((x) => x.replace(/\s|–|—/g, "").replace(/a/g, "-")).filter(Boolean);
+    if (vs.join() !== r.envio.ventanas.join()) datos.envio_ventanas = vs;
+    if (f.envio_activo.checked !== r.envio.activo) datos.envio_activo = f.envio_activo.checked;
+    if (/^\d{5}$/.test(f.cp.value) && f.cp_zona.value !== "" && f.cp_zona.value !== f.cp_zona.dataset.antes) datos.cp_zona = { cp: f.cp.value, zona: +f.cp_zona.value };
     try {
       await llamar("/api/admin/ajustes", { metodo: "POST", datos });
       toast("Guardado");

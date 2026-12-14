@@ -4,12 +4,15 @@ import { api, disponible, pesos, fechaLarga, fechaCorta, hora12, esc } from "./a
 const $ = (s) => document.querySelector(s);
 const GUARDADO = "cima-lata-pedido";
 const ETIQUETAS = { "red-velvet": "Edición navideña" };   // etiqueta chica sobre el nombre (temporada)
-const st = { cat: null, cant: {}, suc: "polanco", fecha: null, hora: null };
+const st = { cat: null, cant: {}, suc: "polanco", fecha: null, hora: null, envio: false, ventana: null, zona: null };
 let relojPago = null, sondeo = null;
 
 const sucursal = () => st.cat.sucursales.find((s) => s.id === st.suc);
 const nLatas = () => Object.values(st.cant).reduce((a, b) => a + b, 0);
 const precio = (id) => st.cat.latas.find((l) => l.id === id).precio;
+const diasDe = () => (st.envio ? st.cat.envio.dias : sucursal().dias);
+const ventana = (v) => `${hora12(v.slice(0, 5))} a ${hora12(v.slice(6))}`;
+const pesosSin = (c) => pesos(c).replace(".00", "");
 
 function mostrarCerrado(html) {
   $("#cerrado").innerHTML = html;
@@ -73,18 +76,76 @@ function pintarSucursales() {
       <b>${esc(s.nombre)}</b><span class="chico suave">${esc(s.direccion)}</span></label>`
     : `<label class="opcion off" aria-disabled="true"><input type="radio" name="sucursal" disabled>
       <b>${esc(s.nombre)}</b><span class="chico suave">Coming soon</span></label>`);
-  ops.push(`<label class="opcion off" aria-disabled="true"><input type="radio" name="sucursal" disabled><b>Envío a domicilio</b><span class="chico suave">Muy pronto</span></label>`);
+  if (st.cat.envio) {        // solo cuando Diego puso tarifas y prendió el envío
+    ops.push(`<label class="opcion"><input type="radio" name="sucursal" value="envio"><b>Envío a domicilio</b>
+      <span class="chico suave">Desde ${pesosSin(st.cat.envio.desde * 100)} · pídelo con un día de anticipación</span></label>`);
+    $("#sucursales").closest(".paso").querySelector("h2").textContent = "¿Recoges o te la llevamos?";
+    prepararEntrega();
+  } else {
+    ops.push(`<label class="opcion off" aria-disabled="true"><input type="radio" name="sucursal" disabled><b>Envío a domicilio</b><span class="chico suave">Muy pronto</span></label>`);
+  }
   $("#sucursales").innerHTML = ops.join("");
   $("#sucursales").addEventListener("change", (e) => {
-    st.suc = e.target.value;
-    st.fecha = st.hora = null;
+    st.envio = e.target.value === "envio";
+    if (!st.envio) st.suc = e.target.value;
+    st.fecha = st.hora = st.ventana = null;
+    if (st.cat.envio) {
+      $("#entrega").hidden = !st.envio;
+      $("#datos-num").textContent = st.envio ? "05" : "04";
+      $("#dias").closest(".paso").querySelector("h2").textContent = st.envio ? "¿Qué día te la llevamos?" : "¿Qué día y a qué hora?";
+    }
     pintarDias();
+    actualizarTotal();
+  });
+}
+
+// Dirección de entrega: se arma solo si hay envío, para que la página quede igual mientras no lo haya.
+function prepararEntrega() {
+  const datos = $("input[name=nombre]").closest(".paso");
+  datos.querySelector(".dato").id = "datos-num";
+  const sec = Object.assign(document.createElement("section"), { className: "paso", id: "entrega", hidden: true });
+  sec.innerHTML = `<header><span class="dato">04</span><h2 class="h2">¿A dónde la llevamos?</h2></header>
+    <div class="campos">
+      <label class="campo"><span>Código postal</span><input name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="5"></label>
+      <p class="chico suave" id="zona" aria-live="polite">Escribe tu código postal para ver el costo del envío.</p>
+      <label class="campo"><span>Calle y número</span><input name="calle" autocomplete="address-line1" maxlength="120"></label>
+      <label class="campo"><span>Colonia</span><input name="colonia" autocomplete="address-level3" maxlength="80"></label>
+      <label class="campo"><span>Referencias (opcional)</span><input name="referencias" maxlength="200" placeholder="Depto., portón, entre calles…"></label>
+      <label class="campo"><span>¿Quién recibe?</span><input name="recibe" autocomplete="off" maxlength="80"></label>
+      <label class="campo"><span>Teléfono de quien recibe (10 dígitos)</span><input name="tel" type="tel" inputmode="numeric" autocomplete="off" maxlength="14"></label>
+      <p class="chico suave">Te la llevamos con repartidor dentro del horario que elijas. Puede recibir otra persona.</p>
+    </div>`;
+  datos.before(sec);
+  const cp = sec.querySelector("input[name=cp]");
+  cp.addEventListener("input", async () => {
+    cp.value = cp.value.replace(/\D/g, "");
+    st.zona = null;
+    const z = $("#zona");
+    z.classList.remove("error");
+    if (cp.value.length < 5) { z.textContent = "Escribe tu código postal para ver el costo del envío."; return actualizarTotal(); }
+    z.textContent = "Buscando…";
+    try {
+      const r = await api(`/api/envio/cp/${cp.value}`);
+      if (r.cp !== cp.value) return;
+      if (r.cubre) {
+        st.zona = r;
+        z.textContent = `Envío${r.colonia ? ` a ${r.colonia}` : ""}: ${pesosSin(r.costo * 100)}`;
+        const col = sec.querySelector("input[name=colonia]");
+        if (r.colonia && (!col.value || col.value === col.dataset.auto)) col.value = col.dataset.auto = r.colonia;   // no pisa lo que escribió el cliente
+      } else {
+        z.textContent = r.mensaje;
+        z.classList.add("error");
+      }
+    } catch (e) {
+      z.textContent = e.message;
+    }
+    actualizarTotal();
   });
 }
 
 function pintarDias() {
   const n = Math.max(nLatas(), 1);
-  const dias = sucursal().dias;
+  const dias = diasDe();
   if (st.fecha && !dias.find((d) => d.fecha === st.fecha && d.libres >= n)) st.fecha = st.hora = null;
   $("#dias").innerHTML = dias.map((d) => {
     const f = fechaCorta(d.fecha);
@@ -104,7 +165,20 @@ function pintarDias() {
 }
 
 function pintarHoras() {
-  const d = sucursal().dias.find((x) => x.fecha === st.fecha);
+  const d = diasDe().find((x) => x.fecha === st.fecha);
+  if (st.envio) {
+    $("#nota-dia").textContent = d ? `${fechaLarga(d.fecha)} · elige en qué horario te la llevamos` : "Elige un día (envíos desde mañana).";
+    $("#horas").classList.add("ventanas");
+    $("#horas").innerHTML = d ? st.cat.envio.ventanas.map((v) => `<button type="button" class="hora" data-ventana="${v}" aria-pressed="${v === st.ventana}">${ventana(v)}</button>`).join("") : "";
+    $("#horas").onclick = (e) => {
+      const b = e.target.closest("button.hora");
+      if (!b) return;
+      st.ventana = b.dataset.ventana;
+      pintarHoras();
+    };
+    return;
+  }
+  $("#horas").classList.remove("ventanas");
   $("#nota-dia").textContent = d ? `${fechaLarga(d.fecha)} · elige la hora en que pasas` : "Elige un día.";
   $("#horas").innerHTML = d ? d.horas.map((h) => `<button type="button" class="hora" data-hora="${h}" aria-pressed="${h === st.hora}">${hora12(h)}</button>`).join("") : "";
   $("#horas").onclick = (e) => {
@@ -117,8 +191,9 @@ function pintarHoras() {
 
 function actualizarTotal() {
   const n = nLatas();
-  const total = Object.entries(st.cant).reduce((s, [id, c]) => s + precio(id) * c, 0);
-  $("#resumen").textContent = n ? `${n} ${n === 1 ? "lata" : "latas"}` : "Elige tus latas";
+  const envio = st.envio && st.zona ? st.zona.costo : 0;
+  const total = Object.entries(st.cant).reduce((s, [id, c]) => s + precio(id) * c, 0) + envio;
+  $("#resumen").textContent = n ? `${n} ${n === 1 ? "lata" : "latas"}${envio ? " + envío" : ""}` : "Elige tus latas";
   $("#total").textContent = pesos(total * 100).replace(".00", "");
 }
 
@@ -132,11 +207,22 @@ async function apartar(e) {
   const f = e.target.elements;
   error("");
   if (!nLatas()) return error("Elige al menos una lata.");
-  if (!st.fecha || !st.hora) return error("Elige el día y la hora en que pasas.");
+  if (st.envio) {
+    if (!st.fecha || !st.ventana) return error("Elige el día y el horario de entrega.");
+    if (!st.zona) return error(f.cp.value.length === 5 ? "Por ahora a ese código postal solo en sucursal." : "Escribe el código postal de la entrega.");
+    if (f.calle.value.trim().length < 3) return error("Escribe la calle y el número de la entrega.");
+    if (f.colonia.value.trim().length < 2) return error("Escribe la colonia de la entrega.");
+    if (f.recibe.value.trim().length < 2) return error("Escribe quién recibe.");
+    if (f.tel.value.replace(/\D/g, "").length < 10) return error("Escribe el teléfono de quien recibe (10 dígitos).");
+  } else if (!st.fecha || !st.hora) return error("Elige el día y la hora en que pasas.");
   if (f.nombre.value.trim().length < 2) return error("Escribe tu nombre.");
   if (f.whatsapp.value.replace(/\D/g, "").length < 10) return error("Escribe tu WhatsApp a 10 dígitos.");
   const datos = { sucursal: st.suc, fecha: st.fecha, hora: st.hora, nombre: f.nombre.value, whatsapp: f.whatsapp.value,
                   latas: Object.fromEntries(Object.entries(st.cant).filter(([, c]) => c > 0)) };
+  if (st.envio) {
+    Object.assign(datos, { tipo: "envio", sucursal: undefined, hora: undefined, ventana: st.ventana,
+      entrega: Object.fromEntries(["cp", "calle", "colonia", "referencias", "recibe", "tel"].map((k) => [k, f[k].value])) });
+  }
   $("#apartar").disabled = true;
   $("#apartar").textContent = "Apartando…";
   try {
@@ -179,9 +265,12 @@ async function verPago(folio, token) {
     return;
   }
   const latas = Object.entries(p.detalle).map(([id, c]) => `${c} × ${id.replace(/-/g, " ").replace(/\b\w/g, (x) => x.toUpperCase())}`).join(" · ");
-  const cuando = `${fechaLarga(p.fecha)} a las ${hora12(p.hora)} en ${SUCS[p.sucursal] || p.sucursal}`;
+  const e = p.entrega;
+  const cuando = e ? `${fechaLarga(p.fecha)} de ${ventana(e.ventana)}` : `${fechaLarga(p.fecha)} a las ${hora12(p.hora)} en ${SUCS[p.sucursal] || p.sucursal}`;
+  const donde = e ? `${e.calle}, ${e.colonia}, CP ${e.cp} · recibe ${e.recibe}` : "";
   const cabeza = `<header><span class="dato folio">Pedido ${esc(p.folio)}</span></header>`;
-  const resumen = `<p class="suave">${esc(latas)}<br>${esc(cuando)}</p>`;
+  const resumen = e ? `<p class="suave">${esc(latas)} · envío ${pesosSin(p.envio)}<br>Envío a domicilio: ${esc(cuando)}<br>${esc(donde)}</p>`
+                    : `<p class="suave">${esc(latas)}<br>${esc(cuando)}</p>`;
   const otro = `<a class="btn linea" href="./" data-nuevo>Hacer otro pedido</a>`;
   const liga = `<div class="copiar"><div><small>Link de tu pedido</small><strong>Guárdalo para volver a verlo</strong></div><button type="button" class="btn chico linea" data-copiar="${esc(location.href)}">Copiar</button></div>`;
 
@@ -211,12 +300,18 @@ async function verPago(folio, token) {
       ${liga}
       <details class="letra"><summary>¿Subiste el archivo equivocado?</summary>${subida("Cambiar comprobante")}</details>`;
     sondeo = setInterval(() => verPago(folio, token), 30000);
+  } else if (e && (p.estado === "aprobado" || p.estado === "lista")) {
+    const titulo = p.en_camino ? "¡Va en camino!" : p.estado === "lista" ? "¡Tu lata está lista!" : "¡Pago confirmado!";
+    const texto = p.en_camino ? `Tu lata ya salió con el repartidor. Llega a ${esc(e.calle)} el ${esc(cuando)}; recibe ${esc(e.recibe)}.`
+      : `Te la llevamos el ${esc(cuando)} a ${esc(e.calle)}, ${esc(e.colonia)}. Recibe ${esc(e.recibe)}. Aquí mismo verás cuando vaya en camino.`;
+    caja.innerHTML = `${cabeza}<h2 class="h2">${titulo}</h2>${resumen}<p class="aviso verde">${texto}</p>${liga}${otro}`;
+    if (!p.en_camino) sondeo = setInterval(() => verPago(folio, token), 60000);
   } else if (p.estado === "aprobado" || p.estado === "lista") {
     caja.innerHTML = `${cabeza}<h2 class="h2">${p.estado === "lista" ? "¡Tu lata está lista!" : "¡Pago confirmado!"}</h2>${resumen}
       <p class="aviso verde">Te esperamos el ${esc(cuando)}. Di tu nombre y el pedido <b>${esc(p.folio)}</b> en la barra.</p>${liga}${otro}`;
     if (p.estado === "aprobado") sondeo = setInterval(() => verPago(folio, token), 60000);
   } else if (p.estado === "entregada") {
-    caja.innerHTML = `${cabeza}<h2 class="h2">Entregado. ¡Que las disfrutes!</h2>${resumen}${otro}`;
+    caja.innerHTML = `${cabeza}<h2 class="h2">Entregado. ¡Que las disfrutes!</h2>${resumen}${otro}`;   // igual para envío
     localStorage.removeItem(GUARDADO);
   } else if (p.estado === "vencido") {
     caja.innerHTML = `${cabeza}<h2 class="h2">Tu apartado venció</h2>
