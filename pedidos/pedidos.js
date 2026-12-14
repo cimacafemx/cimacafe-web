@@ -271,13 +271,13 @@ function vistaAjustes(v, r) {
     ${r.activas.sucursales.map((x) => `<label class="check"><input type="checkbox" name="suc-${x.id}" ${x.activa ? "checked" : ""}><span>Sucursal ${esc(x.nombre)}</span></label>`).join("")}
     ${r.activas.latas.map((x) => `<label class="check"><input type="checkbox" name="lata-${x.id}" ${x.activa ? "checked" : ""}><span>Lata ${esc(x.nombre)}</span></label>`).join("")}
     <h2 class="h2" style="margin-top:12px">Envío a domicilio</h2>
-    <p class="chico suave">Sale de Polanco y usa el mismo cupo del día. Se pide con un día de anticipación. Zona 1: hasta 3 km · Zona 2: 3 a 7 km · Zona 3: 7 a 12 km. Sin tarifa, esa zona no recibe envíos.</p>
-    ${[1, 2, 3].map((z) => `<label class="campo"><span>Tarifa zona ${z} (pesos; vacío = sin envío) · ${r.envio.cps[z] || 0} códigos postales</span><input name="tarifa_z${z}" type="number" min="0" max="5000" value="${r.envio.tarifas[z] || ""}"></label>`).join("")}
+    <p class="chico suave">Sale de Polanco y usa el mismo cupo del día. Se pide con un día de anticipación. Zona 1: hasta 3 km · Zona 2: 3 a 7 km · Zona 3: 7 a 12 km · Zona 4: 12 a 15 km. Sin tarifa, esa zona no recibe envíos.</p>
+    ${[1, 2, 3, 4].map((z) => `<label class="campo"><span>Tarifa zona ${z} (pesos; vacío = sin envío) · ${r.envio.cps[z] || 0} códigos postales</span><input name="tarifa_z${z}" type="number" min="0" max="5000" value="${r.envio.tarifas[z] || ""}"></label>`).join("")}
     <label class="campo"><span>Horarios de entrega (separados por coma)</span><input name="ventanas" autocomplete="off" value="${esc(r.envio.ventanas.join(", "))}"></label>
     <label class="check"><input type="checkbox" name="envio_activo" ${r.envio.activo ? "checked" : ""}><span>Mostrar «Envío a domicilio» en la página${r.envio.visible ? " (se ve hoy)" : ""}</span></label>
     <div class="campo"><span>Zona de un código postal</span>
       <div style="display:flex;gap:8px"><input name="cp" inputmode="numeric" maxlength="5" placeholder="11560" style="flex:1">
-        <select name="cp_zona" style="flex:1"><option value="">—</option><option value="1">Zona 1</option><option value="2">Zona 2</option><option value="3">Zona 3</option><option value="0">No llegamos</option></select></div>
+        <select name="cp_zona" style="flex:1"><option value="">—</option><option value="1">Zona 1</option><option value="2">Zona 2</option><option value="3">Zona 3</option><option value="4">Zona 4</option><option value="0">No llegamos</option></select></div>
       <span class="chico suave" id="cp-info">Escribe un CP para ver su zona; elige otra para corregirla y guarda.</span></div>
     <p class="error" id="error-aj" hidden></p>
     <button class="btn ancho">Guardar</button>
@@ -305,7 +305,7 @@ function vistaAjustes(v, r) {
     for (const x of r.activas.sucursales) if (f[`suc-${x.id}`].checked !== x.activa) activas.sucursales[x.id] = f[`suc-${x.id}`].checked;
     for (const x of r.activas.latas) if (f[`lata-${x.id}`].checked !== x.activa) activas.latas[x.id] = f[`lata-${x.id}`].checked;
     if (Object.keys(activas.sucursales).length || Object.keys(activas.latas).length) datos.activas = activas;
-    for (const z of [1, 2, 3]) {
+    for (const z of [1, 2, 3, 4]) {
       const t = f[`tarifa_z${z}`].value.trim() === "" ? null : +f[`tarifa_z${z}`].value;
       if (t !== (r.envio.tarifas[z] || null)) datos[`tarifa_z${z}`] = t;
     }

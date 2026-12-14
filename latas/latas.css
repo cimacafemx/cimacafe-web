@@ -96,6 +96,7 @@ h1,h2,h3,p{margin:0}
 .total{display:flex;justify-content:space-between;align-items:baseline;font:500 16px/1.2 var(--quasar)}
 .total b{font:600 22px/1 var(--quasar)}
 .error{color:var(--rojo);font:500 15px/1.35 var(--quasar)}
+.cambiar{display:inline;margin-top:6px;padding:0;border:0;background:none;color:var(--negro);font:500 15px/1.35 var(--quasar);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .aviso{border-radius:16px;padding:14px 16px;background:#FFF8D6;font-size:15px;line-height:1.45}
 .aviso.rojo{background:#FBE7E1}
 .aviso.verde{background:#E4F2E8}

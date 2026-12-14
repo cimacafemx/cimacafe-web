@@ -133,14 +133,27 @@ function prepararEntrega() {
         const col = sec.querySelector("input[name=colonia]");
         if (r.colonia && (!col.value || col.value === col.dataset.auto)) col.value = col.dataset.auto = r.colonia;   // no pisa lo que escribió el cliente
       } else {
-        z.textContent = r.mensaje;
-        z.classList.add("error");
+        fueraDeZona(r.mensaje);
       }
     } catch (e) {
       z.textContent = e.message;
     }
     actualizarTotal();
   });
+}
+
+// CP sin envío: lo explica y deja pasar el pedido a recoger en Polanco con un toque
+function fueraDeZona(mensaje) {
+  const z = $("#zona");
+  z.classList.add("error");
+  z.innerHTML = `${esc(mensaje)} <button type="button" class="cambiar">Cambiar a recoger</button>`;
+  z.querySelector(".cambiar").onclick = () => {
+    const r = $("#sucursales input[name=sucursal]:not([value=envio]):not(:disabled)");
+    if (!r) return;
+    r.checked = true;
+    r.dispatchEvent(new Event("change", { bubbles: true }));
+    $("#sucursales").closest(".paso").scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 }
 
 function pintarDias() {
@@ -209,7 +222,7 @@ async function apartar(e) {
   if (!nLatas()) return error("Elige al menos una lata.");
   if (st.envio) {
     if (!st.fecha || !st.ventana) return error("Elige el día y el horario de entrega.");
-    if (!st.zona) return error(f.cp.value.length === 5 ? "Por ahora a ese código postal solo en sucursal." : "Escribe el código postal de la entrega.");
+    if (!st.zona) return error(f.cp.value.length === 5 ? "Lo sentimos, por ahora no tenemos envío a ese código postal. Puedes elegir «Recoger en sucursal» y pasar por tu lata a CIMA Polanco (Virgilio 90)." : "Escribe el código postal de la entrega.");
     if (f.calle.value.trim().length < 3) return error("Escribe la calle y el número de la entrega.");
     if (f.colonia.value.trim().length < 2) return error("Escribe la colonia de la entrega.");
     if (f.recibe.value.trim().length < 2) return error("Escribe quién recibe.");
