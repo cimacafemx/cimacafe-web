@@ -1,6 +1,6 @@
 // Llamadas a la API de pedidos de latas (Cloudflare Worker «cima-pedidos»).
 // En la Mac (localhost) la API corre en el navegador con datos de prueba; en cimacafe.com.mx, en Cloudflare.
-import { API_PUBLICADA } from "./config.js";
+import { API_PUBLICADA } from "./config.js?v=1b49a489";
 
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 export const API = LOCAL ? "" : API_PUBLICADA;

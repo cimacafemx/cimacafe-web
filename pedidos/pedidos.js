@@ -1,5 +1,5 @@
 // Pantalla de pedidos de latas: Diego (aprobar pagos, CLABE, días y cupo) y la sucursal (lista y entregada).
-import { api, pesos, fechaLarga, hora12, esc, disponible } from "../latas/api.js";
+import { api, pesos, fechaLarga, hora12, esc, disponible } from "../latas/api.js?v=75f70e10";
 
 const $ = (s) => document.querySelector(s);
 const SESION = "cima-pedidos-sesion", SUC = "cima-pedidos-sucursal";

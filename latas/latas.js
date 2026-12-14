@@ -1,5 +1,5 @@
 // Página pública de latas: elegir, apartar (30 min), pagar por transferencia y subir el comprobante.
-import { api, disponible, pesos, fechaLarga, fechaCorta, hora12, esc } from "./api.js";
+import { api, disponible, pesos, fechaLarga, fechaCorta, hora12, esc } from "./api.js?v=75f70e10";
 
 const $ = (s) => document.querySelector(s);
 const GUARDADO = "cima-lata-pedido";
