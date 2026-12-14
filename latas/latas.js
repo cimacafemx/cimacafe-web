@@ -3,6 +3,7 @@ import { api, disponible, pesos, fechaLarga, fechaCorta, hora12, esc } from "./a
 
 const $ = (s) => document.querySelector(s);
 const GUARDADO = "cima-lata-pedido";
+const ETIQUETAS = { "red-velvet": "Edición navideña" };   // etiqueta chica sobre el nombre (temporada)
 const st = { cat: null, cant: {}, suc: "polanco", fecha: null, hora: null };
 let relojPago = null, sondeo = null;
 
@@ -45,7 +46,7 @@ function pintarLatas() {
   $("#latas").innerHTML = st.cat.latas.map((l) => `
     <article class="lata${l.activa ? "" : " pronto"}">
       ${l.foto ? `<img src="${esc(l.foto)}" alt="Galleta ${esc(l.nombre)}" width="640" height="640">` : `<div class="sin-foto" aria-hidden="true"></div>`}
-      <h3>${esc(l.nombre)}</h3>
+      <h3>${ETIQUETAS[l.id] ? `<span class="temporada"><span aria-hidden="true">✶</span> ${ETIQUETAS[l.id]}</span> ` : ""}${esc(l.nombre)}</h3>
       <p class="chico suave">${esc(l.descripcion)}</p>
       <div class="fila"><b>${pesos(l.precio * 100).replace(".00", "")}</b>
         ${l.activa ? `<span class="contador"><button type="button" data-menos="${l.id}" aria-label="Quitar una lata ${esc(l.nombre)}">−</button>
