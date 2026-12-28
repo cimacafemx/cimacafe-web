@@ -1,14 +1,23 @@
-// Página pública de latas: elegir, apartar (30 min), pagar por transferencia y subir el comprobante.
+// Páginas públicas de latas (/latas) y café en bolsa (/cafe): elegir, apartar (30 min), pagar por transferencia y subir el comprobante.
+// En /cafe el pedido también puede llevar latas: se paga junto y va en un solo envío.
 import { api, disponible, pesos, fechaLarga, fechaCorta, hora12, esc } from "./api.js?v=75f70e10";
 
 const $ = (s) => document.querySelector(s);
 const GUARDADO = "cima-lata-pedido";
+const CAFE = document.body.dataset.pagina === "cafe";
+const T = CAFE ? { lo: "lo", tuyo: "tu café", ruta: "cafe", vacio: "Elige tu café" } : { lo: "la", tuyo: "tu lata", ruta: "latas", vacio: "Elige tus latas" };
 const ETIQUETAS = { "red-velvet": "Edición navideña" };   // etiqueta chica sobre el nombre (temporada)
-const st = { cat: null, cant: {}, suc: "polanco", fecha: null, hora: null, envio: false, ventana: null, zona: null };
+const st = { cat: null, cant: {}, suc: "polanco", fecha: null, hora: null, envio: false, ventana: null, zona: null, cafe: [] };
 let relojPago = null, sondeo = null;
 
 const sucursal = () => st.cat.sucursales.find((s) => s.id === st.suc);
 const nLatas = () => Object.values(st.cant).reduce((a, b) => a + b, 0);
+const nCafe = () => st.cafe.reduce((s, l) => s + l.n, 0);
+const cafeDe = (id) => st.cat.cafes.find((c) => c.id === id);
+const precioCafe = (l) => cafeDe(l.id).tamanos.find((t) => t.tamano === l.tamano).precio;
+const molienda = (m) => (m === "en grano" ? "En grano" : `Molido para ${m}`);
+const soloCafe = () => CAFE && !nLatas();            // solo café: sin cupo de latas y sin la regla de las 11 am
+const horasDe = (d) => (soloCafe() ? d.horas_cafe : d.horas);
 const precio = (id) => st.cat.latas.find((l) => l.id === id).precio;
 const diasDe = () => (st.envio ? st.cat.envio.dias : sucursal().dias);
 const ventana = (v) => `${hora12(v.slice(0, 5))} a ${hora12(v.slice(6))}`;
@@ -35,20 +44,85 @@ async function inicio() {
     $("#cerrado").hidden = false;
   }
   if (!st.cat.ventas_abiertas) return mostrarCerrado("<b>Muy pronto.</b> Los pedidos en línea abren en unos días.");
-  if (st.cat.agotado) return mostrarCerrado("<b>Se agotó esta tanda.</b> Pronto abrimos más latas: síguenos en Instagram.");
+  if (CAFE && !st.cat.cafes.some(hayCafe)) return mostrarCerrado("<b>Se agotó el café en bolsa.</b> Pronto tenemos más: síguenos en Instagram.");
+  if (st.cat.agotado && !CAFE) return mostrarCerrado("<b>Se agotó esta tanda.</b> Pronto abrimos más latas: síguenos en Instagram.");
   st.cat.latas.filter((l) => l.activa).forEach((l) => (st.cant[l.id] = 0));
   st.suc = (st.cat.sucursales.find((s) => s.activa) || st.cat.sucursales[0]).id;
-  pintarLatas();
+  if (CAFE) pintarCafes();
+  if (CAFE && (st.cat.agotado || !st.cat.latas.some((l) => l.activa))) $("#con-lata").hidden = true;
+  else pintarLatas();
   pintarSucursales();
   pintarDias();
   actualizarTotal();
   $("#forma").hidden = false;
 }
 
+// ── Café en bolsa ────────────────────────────────────────────────────────────
+const hayCafe = (c) => c.activa && c.tamanos.some((t) => t.activa);
+
+function pintarCafes() {
+  $("#cafes").innerHTML = st.cat.cafes.map((c) => {
+    const hay = hayCafe(c), primero = c.tamanos.find((t) => t.activa);
+    return `<article class="cafe${hay ? "" : " pronto"}" data-cafe="${c.id}">
+      <img src="${esc(c.foto)}" alt="Bolsa de café ${esc(c.nombre)} de CIMA" width="900" height="900">
+      <div class="cafe-txt">
+        <span class="dato">${esc(c.tipo)}</span>
+        <h3>${esc(c.nombre)}</h3>
+        <p class="chico suave">${esc(c.descripcion)}</p>
+        <details class="ficha"><summary>Ver ficha</summary><dl>${c.ficha.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></details>
+        ${hay ? `<fieldset class="tamanos"><legend>Tamaño</legend>${c.tamanos.map((t) => `<label class="${t.activa ? "" : "off"}">
+          <input type="radio" name="t-${c.id}" value="${esc(t.tamano)}" ${t === primero ? "checked" : ""} ${t.activa ? "" : "disabled"}>
+          <span><b>${esc(t.tamano)}</b><small>${t.activa ? pesosSin(t.precio * 100) : "Agotado"}</small></span></label>`).join("")}</fieldset>
+        <label class="campo"><span>Molienda (sin costo extra)</span><select name="m-${c.id}">${st.cat.moliendas.map((m) => `<option value="${esc(m)}">${molienda(m)}</option>`).join("")}</select></label>
+        <button type="button" class="btn ancho" data-agregar="${c.id}">Agregar · ${pesosSin(primero.precio * 100)}</button>` : `<span class="sello">Agotado por ahora</span>`}
+      </div></article>`;
+  }).join("");
+  const leer = (id) => ({ id, tamano: $(`input[name="t-${id}"]:checked`).value, molienda: $(`select[name="m-${id}"]`).value });
+  $("#cafes").addEventListener("change", (e) => {
+    const id = e.target.closest("[data-cafe]").dataset.cafe;
+    $(`[data-agregar="${id}"]`).textContent = `Agregar · ${pesosSin(precioCafe(leer(id)) * 100)}`;
+  });
+  $("#cafes").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-agregar]");
+    if (!b) return;
+    if (nCafe() >= st.cat.max_cafe) return error(`Máximo ${st.cat.max_cafe} bolsas por pedido. Para más, escríbenos por Instagram.`);
+    const x = leer(b.dataset.agregar);
+    const ya = st.cafe.find((l) => l.id === x.id && l.tamano === x.tamano && l.molienda === x.molienda);
+    if (ya) ya.n++; else st.cafe.push({ ...x, n: 1 });
+    error("");
+    pintarCarrito();
+    // la lista queda más abajo: el botón avisa que sí se agregó
+    b.textContent = "Agregado";
+    b.disabled = true;
+    setTimeout(() => { b.disabled = false; b.textContent = `Agregar · ${pesosSin(precioCafe(leer(x.id)) * 100)}`; }, 700);
+  });
+  $("#carrito").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-linea]");
+    if (!b) return;
+    const l = st.cafe[+b.dataset.linea], mas = b.dataset.suma === "1";
+    if (mas && nCafe() >= st.cat.max_cafe) return error(`Máximo ${st.cat.max_cafe} bolsas por pedido. Para más, escríbenos por Instagram.`);
+    l.n += mas ? 1 : -1;
+    if (!l.n) st.cafe.splice(+b.dataset.linea, 1);
+    error("");
+    pintarCarrito();
+  });
+}
+
+function pintarCarrito() {
+  $("#carrito").hidden = !st.cafe.length;
+  $("#carrito").innerHTML = `<b class="carrito-t">Tu café</b>` + st.cafe.map((l, i) => {
+    const que = `${esc(cafeDe(l.id).nombre)} ${esc(l.tamano)}`;
+    return `<div class="linea-cafe"><div><b>${esc(cafeDe(l.id).nombre)} · ${esc(l.tamano)}</b><small>${esc(molienda(l.molienda))} · ${pesosSin(precioCafe(l) * l.n * 100)}</small></div>
+      <span class="contador"><button type="button" data-linea="${i}" data-suma="0" aria-label="Quitar una bolsa ${que}">−</button><output>${l.n}</output>
+      <button type="button" data-linea="${i}" data-suma="1" aria-label="Agregar una bolsa ${que}">+</button></span></div>`;
+  }).join("");
+  actualizarTotal();
+}
+
 function pintarLatas() {
   $("#latas").innerHTML = st.cat.latas.map((l) => `
     <article class="lata${l.activa ? "" : " pronto"}">
-      ${l.foto ? `<img src="${esc(l.foto)}" alt="Galleta ${esc(l.nombre)}" width="640" height="640">` : `<div class="sin-foto" aria-hidden="true"></div>`}
+      ${l.foto ? `<img src="${CAFE ? "../latas/" : ""}${esc(l.foto)}" alt="Galleta ${esc(l.nombre)}" width="640" height="640">` : `<div class="sin-foto" aria-hidden="true"></div>`}
       <h3>${ETIQUETAS[l.id] ? `<span class="temporada"><span aria-hidden="true">✶</span> ${ETIQUETAS[l.id]}</span> ` : ""}${esc(l.nombre)}</h3>
       <p class="chico suave">${esc(l.descripcion)}</p>
       <div class="fila"><b>${pesos(l.precio * 100).replace(".00", "")}</b>
@@ -79,7 +153,7 @@ function pintarSucursales() {
   if (st.cat.envio) {        // solo cuando Diego puso tarifas y prendió el envío
     ops.push(`<label class="opcion"><input type="radio" name="sucursal" value="envio"><b>Envío a domicilio</b>
       <span class="chico suave">Desde ${pesosSin(st.cat.envio.desde * 100)} · pídelo con un día de anticipación</span></label>`);
-    $("#sucursales").closest(".paso").querySelector("h2").textContent = "¿Recoges o te la llevamos?";
+    $("#sucursales").closest(".paso").querySelector("h2").textContent = `¿Recoges o te ${T.lo} llevamos?`;
     prepararEntrega();
   } else {
     ops.push(`<label class="opcion off" aria-disabled="true"><input type="radio" name="sucursal" disabled><b>Envío a domicilio</b><span class="chico suave">Muy pronto</span></label>`);
@@ -92,7 +166,7 @@ function pintarSucursales() {
     if (st.cat.envio) {
       $("#entrega").hidden = !st.envio;
       $("#datos-num").textContent = st.envio ? "05" : "04";
-      $("#dias").closest(".paso").querySelector("h2").textContent = st.envio ? "¿Qué día te la llevamos?" : "¿Qué día y a qué hora?";
+      $("#dias").closest(".paso").querySelector("h2").textContent = st.envio ? `¿Qué día te ${T.lo} llevamos?` : "¿Qué día y a qué hora?";
     }
     pintarDias();
     actualizarTotal();
@@ -104,7 +178,7 @@ function prepararEntrega() {
   const datos = $("input[name=nombre]").closest(".paso");
   datos.querySelector(".dato").id = "datos-num";
   const sec = Object.assign(document.createElement("section"), { className: "paso", id: "entrega", hidden: true });
-  sec.innerHTML = `<header><span class="dato">04</span><h2 class="h2">¿A dónde la llevamos?</h2></header>
+  sec.innerHTML = `<header><span class="dato">04</span><h2 class="h2">¿A dónde ${T.lo} llevamos?</h2></header>
     <div class="campos">
       <label class="campo"><span>Código postal</span><input name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="5"></label>
       <p class="chico suave" id="zona" aria-live="polite">Escribe tu código postal para ver el costo del envío.</p>
@@ -113,7 +187,7 @@ function prepararEntrega() {
       <label class="campo"><span>Referencias (opcional)</span><input name="referencias" maxlength="200" placeholder="Depto., portón, entre calles…"></label>
       <label class="campo"><span>¿Quién recibe?</span><input name="recibe" autocomplete="off" maxlength="80"></label>
       <label class="campo"><span>Teléfono de quien recibe (10 dígitos)</span><input name="tel" type="tel" inputmode="numeric" autocomplete="off" maxlength="14"></label>
-      <p class="chico suave">Te la llevamos con repartidor dentro del horario que elijas. Puede recibir otra persona.</p>
+      <p class="chico suave">Te ${T.lo} llevamos con repartidor dentro del horario que elijas. Puede recibir otra persona.</p>
     </div>`;
   datos.before(sec);
   const cp = sec.querySelector("input[name=cp]");
@@ -146,7 +220,7 @@ function prepararEntrega() {
 function fueraDeZona(mensaje) {
   const z = $("#zona");
   z.classList.add("error");
-  z.innerHTML = `${esc(mensaje)} <button type="button" class="cambiar">Cambiar a recoger</button>`;
+  z.innerHTML = `${esc(mensaje.replace("tu lata", T.tuyo))} <button type="button" class="cambiar">Cambiar a recoger</button>`;
   z.querySelector(".cambiar").onclick = () => {
     const r = $("#sucursales input[name=sucursal]:not([value=envio]):not(:disabled)");
     if (!r) return;
@@ -157,13 +231,14 @@ function fueraDeZona(mensaje) {
 }
 
 function pintarDias() {
-  const n = Math.max(nLatas(), 1);
+  const solo = soloCafe(), n = Math.max(nLatas(), 1);
   const dias = diasDe();
-  if (st.fecha && !dias.find((d) => d.fecha === st.fecha && d.libres >= n)) st.fecha = st.hora = null;
+  const abre = (d) => (solo ? (st.envio ? d.abierto : d.horas_cafe.length > 0) : d.abierto && d.libres >= n);
+  if (st.fecha && !dias.find((d) => d.fecha === st.fecha && abre(d))) st.fecha = st.hora = null;
   $("#dias").innerHTML = dias.map((d) => {
     const f = fechaCorta(d.fecha);
-    const nota = d.antes_de_abrir ? "" : !d.abierto ? "Cerrado" : d.libres === 0 ? "Agotado" : d.libres < n ? `Quedan ${d.libres}` : d.libres <= 5 ? `Quedan ${d.libres}` : "";
-    const off = !d.abierto || d.libres < n;
+    const nota = d.antes_de_abrir ? "" : solo ? (abre(d) ? "" : "Cerrado") : !d.abierto ? "Cerrado" : d.libres === 0 ? "Agotado" : d.libres < n ? `Quedan ${d.libres}` : d.libres <= 5 ? `Quedan ${d.libres}` : "";
+    const off = !abre(d);
     return `<button type="button" class="dia" data-fecha="${d.fecha}" aria-pressed="${d.fecha === st.fecha}" ${off ? "disabled" : ""}
       aria-label="${fechaLarga(d.fecha)}${nota ? ", " + nota : ""}"><span class="d">${f.dia}</span><span class="n">${f.num}</span><span class="m">${f.mes}</span><span class="q">${nota}</span></button>`;
   }).join("");
@@ -180,7 +255,7 @@ function pintarDias() {
 function pintarHoras() {
   const d = diasDe().find((x) => x.fecha === st.fecha);
   if (st.envio) {
-    $("#nota-dia").textContent = d ? `${fechaLarga(d.fecha)} · elige en qué horario te la llevamos` : "Elige un día (envíos desde mañana).";
+    $("#nota-dia").textContent = d ? `${fechaLarga(d.fecha)} · elige en qué horario te ${T.lo} llevamos` : "Elige un día (envíos desde mañana).";
     $("#horas").classList.add("ventanas");
     $("#horas").innerHTML = d ? st.cat.envio.ventanas.map((v) => `<button type="button" class="hora" data-ventana="${v}" aria-pressed="${v === st.ventana}">${ventana(v)}</button>`).join("") : "";
     $("#horas").onclick = (e) => {
@@ -193,7 +268,8 @@ function pintarHoras() {
   }
   $("#horas").classList.remove("ventanas");
   $("#nota-dia").textContent = d ? `${fechaLarga(d.fecha)} · elige la hora en que pasas` : "Elige un día.";
-  $("#horas").innerHTML = d ? d.horas.map((h) => `<button type="button" class="hora" data-hora="${h}" aria-pressed="${h === st.hora}">${hora12(h)}</button>`).join("") : "";
+  if (d && !horasDe(d).includes(st.hora)) st.hora = null;      // al agregar una lata, las horas de antes de las 11 ya no aplican
+  $("#horas").innerHTML = d ? horasDe(d).map((h) => `<button type="button" class="hora" data-hora="${h}" aria-pressed="${h === st.hora}">${hora12(h)}</button>`).join("") : "";
   $("#horas").onclick = (e) => {
     const b = e.target.closest("button.hora");
     if (!b) return;
@@ -203,10 +279,11 @@ function pintarHoras() {
 }
 
 function actualizarTotal() {
-  const n = nLatas();
+  const n = nLatas(), b = nCafe();
   const envio = st.envio && st.zona ? st.zona.costo : 0;
-  const total = Object.entries(st.cant).reduce((s, [id, c]) => s + precio(id) * c, 0) + envio;
-  $("#resumen").textContent = n ? `${n} ${n === 1 ? "lata" : "latas"}${envio ? " + envío" : ""}` : "Elige tus latas";
+  const total = Object.entries(st.cant).reduce((s, [id, c]) => s + precio(id) * c, 0) + st.cafe.reduce((s, l) => s + precioCafe(l) * l.n, 0) + envio;
+  const partes = [b ? `${b} ${b === 1 ? "bolsa" : "bolsas"}` : "", n ? `${n} ${n === 1 ? "lata" : "latas"}` : ""].filter(Boolean);
+  $("#resumen").textContent = partes.length ? partes.join(" + ") + (envio ? " + envío" : "") : T.vacio;
   $("#total").textContent = pesos(total * 100).replace(".00", "");
 }
 
@@ -219,10 +296,10 @@ async function apartar(e) {
   e.preventDefault();
   const f = e.target.elements;
   error("");
-  if (!nLatas()) return error("Elige al menos una lata.");
+  if (!nLatas() && !nCafe()) return error(CAFE ? "Elige tu café y toca «Agregar»." : "Elige al menos una lata.");
   if (st.envio) {
     if (!st.fecha || !st.ventana) return error("Elige el día y el horario de entrega.");
-    if (!st.zona) return error(f.cp.value.length === 5 ? "Lo sentimos, por ahora no tenemos envío a ese código postal. Puedes elegir «Recoger en sucursal» y pasar por tu lata a CIMA Polanco (Virgilio 90)." : "Escribe el código postal de la entrega.");
+    if (!st.zona) return error(f.cp.value.length === 5 ? "Lo sentimos, por ahora no tenemos envío a ese código postal. Puedes elegir «Recoger en sucursal» y pasar por tu lata a CIMA Polanco (Virgilio 90).".replace("tu lata", T.tuyo) : "Escribe el código postal de la entrega.");
     if (f.calle.value.trim().length < 3) return error("Escribe la calle y el número de la entrega.");
     if (f.colonia.value.trim().length < 2) return error("Escribe la colonia de la entrega.");
     if (f.recibe.value.trim().length < 2) return error("Escribe quién recibe.");
@@ -232,6 +309,7 @@ async function apartar(e) {
   if (f.whatsapp.value.replace(/\D/g, "").length < 10) return error("Escribe tu WhatsApp a 10 dígitos.");
   const datos = { sucursal: st.suc, fecha: st.fecha, hora: st.hora, nombre: f.nombre.value, whatsapp: f.whatsapp.value,
                   latas: Object.fromEntries(Object.entries(st.cant).filter(([, c]) => c > 0)) };
+  if (CAFE) datos.cafe = st.cafe;
   if (st.envio) {
     Object.assign(datos, { tipo: "envio", sucursal: undefined, hora: undefined, ventana: st.ventana,
       entrega: Object.fromEntries(["cp", "calle", "colonia", "referencias", "recibe", "tel"].map((k) => [k, f[k].value])) });
@@ -277,7 +355,11 @@ async function verPago(folio, token) {
     caja.innerHTML = `<p class="aviso rojo">${esc(e.message)}</p><a class="btn" href="./">Volver</a>`;
     return;
   }
-  const latas = Object.entries(p.detalle).map(([id, c]) => `${c} × ${id.replace(/-/g, " ").replace(/\b\w/g, (x) => x.toUpperCase())}`).join(" · ");
+  const cafes = p.cafe || [], hayLatas = Object.keys(p.detalle).length > 0;
+  const M = !cafes.length ? { t: "Tu lata", l: "lista", te: "Te la llevamos", fin: "¡Que las disfrutes!" }     // textos según lo que lleva
+    : { t: hayLatas ? "Tu pedido" : "Tu café", l: "listo", te: "Te lo llevamos", fin: "¡Que lo disfrutes!" };
+  const latas = [...cafes.map((l) => `${l.n} × ${l.nombre} ${l.tamano}, ${molienda(l.molienda).toLowerCase()}`),
+    ...Object.entries(p.detalle).map(([id, c]) => `${c} × ${cafes.length ? "Lata " : ""}${id.replace(/-/g, " ").replace(/\b\w/g, (x) => x.toUpperCase())}`)].join(" · ");
   const e = p.entrega;
   const cuando = e ? `${fechaLarga(p.fecha)} de ${ventana(e.ventana)}` : `${fechaLarga(p.fecha)} a las ${hora12(p.hora)} en ${SUCS[p.sucursal] || p.sucursal}`;
   const donde = e ? `${e.calle}, ${e.colonia}, CP ${e.cp} · recibe ${e.recibe}` : "";
@@ -309,22 +391,22 @@ async function verPago(folio, token) {
     relojPago = setInterval(tic, 1000);
   } else if (p.estado === "por_revisar") {
     caja.innerHTML = `${cabeza}<h2 class="h2">Recibimos tu comprobante</h2>${resumen}
-      <p class="aviso">Estamos revisando tu pago. <b>Aquí mismo te confirmamos</b>: esta página cambia sola a «Pago confirmado». Puedes cerrarla y volver después; en este celular la encuentras en cimacafe.com.mx/latas.</p>
+      <p class="aviso">Estamos revisando tu pago. <b>Aquí mismo te confirmamos</b>: esta página cambia sola a «Pago confirmado». Puedes cerrarla y volver después; en este celular la encuentras en cimacafe.com.mx/${T.ruta}.</p>
       ${liga}
       <details class="letra"><summary>¿Subiste el archivo equivocado?</summary>${subida("Cambiar comprobante")}</details>`;
     sondeo = setInterval(() => verPago(folio, token), 30000);
   } else if (e && (p.estado === "aprobado" || p.estado === "lista")) {
-    const titulo = p.en_camino ? "¡Va en camino!" : p.estado === "lista" ? "¡Tu lata está lista!" : "¡Pago confirmado!";
-    const texto = p.en_camino ? `Tu lata ya salió con el repartidor. Llega a ${esc(e.calle)} el ${esc(cuando)}; recibe ${esc(e.recibe)}.`
-      : `Te la llevamos el ${esc(cuando)} a ${esc(e.calle)}, ${esc(e.colonia)}. Recibe ${esc(e.recibe)}. Aquí mismo verás cuando vaya en camino.`;
+    const titulo = p.en_camino ? "¡Va en camino!" : p.estado === "lista" ? `¡${M.t} está ${M.l}!` : "¡Pago confirmado!";
+    const texto = p.en_camino ? `${M.t} ya salió con el repartidor. Llega a ${esc(e.calle)} el ${esc(cuando)}; recibe ${esc(e.recibe)}.`
+      : `${M.te} el ${esc(cuando)} a ${esc(e.calle)}, ${esc(e.colonia)}. Recibe ${esc(e.recibe)}. Aquí mismo verás cuando vaya en camino.`;
     caja.innerHTML = `${cabeza}<h2 class="h2">${titulo}</h2>${resumen}<p class="aviso verde">${texto}</p>${liga}${otro}`;
     if (!p.en_camino) sondeo = setInterval(() => verPago(folio, token), 60000);
   } else if (p.estado === "aprobado" || p.estado === "lista") {
-    caja.innerHTML = `${cabeza}<h2 class="h2">${p.estado === "lista" ? "¡Tu lata está lista!" : "¡Pago confirmado!"}</h2>${resumen}
+    caja.innerHTML = `${cabeza}<h2 class="h2">${p.estado === "lista" ? `¡${M.t} está ${M.l}!` : "¡Pago confirmado!"}</h2>${resumen}
       <p class="aviso verde">Te esperamos el ${esc(cuando)}. Di tu nombre y el pedido <b>${esc(p.folio)}</b> en la barra.</p>${liga}${otro}`;
     if (p.estado === "aprobado") sondeo = setInterval(() => verPago(folio, token), 60000);
   } else if (p.estado === "entregada") {
-    caja.innerHTML = `${cabeza}<h2 class="h2">Entregado. ¡Que las disfrutes!</h2>${resumen}${otro}`;   // igual para envío
+    caja.innerHTML = `${cabeza}<h2 class="h2">Entregado. ${M.fin}</h2>${resumen}${otro}`;   // igual para envío
     localStorage.removeItem(GUARDADO);
   } else if (p.estado === "vencido") {
     caja.innerHTML = `${cabeza}<h2 class="h2">Tu apartado venció</h2>

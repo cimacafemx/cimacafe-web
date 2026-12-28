@@ -148,3 +148,51 @@ details.letra p{margin-top:8px;color:var(--suave)}
 .privacidad p{font-size:13px;margin-top:8px;max-width:60ch}
 .lata .sin-foto{grid-row:span 3;align-self:start;aspect-ratio:1;width:100%;border-radius:14px;background:var(--blanco)}
 @media (min-width:640px){.lata .sin-foto{grid-row:auto}}
+
+/* ---------- café en bolsa (/cafe) ---------- */
+.hero.de-cafe{background:radial-gradient(120% 90% at 50% 40%,#FFFDF8 0 38%,var(--crema) 58%,var(--cielo) 92%)}
+.cafes{display:grid;gap:16px}
+.cafe{border-radius:var(--radio);background:var(--gris);overflow:hidden;display:grid;align-content:start}
+.cafe>img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.cafe-txt{padding:16px;display:grid;gap:10px;align-content:start}
+.cafe-txt>.dato{color:var(--suave)}
+.cafe h3{font:400 28px/1.05 var(--otto);font-variation-settings:"SOFT" 100,"opsz" 144;letter-spacing:-.02em}
+.cafe .campo select{background-color:var(--blanco)}
+.cafe.pronto>img{filter:saturate(.5);opacity:.75}
+.cafe.pronto h3,.cafe.pronto p{opacity:.55}
+.cafe .sello{width:fit-content}
+@media (min-width:640px){.cafe{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.cafe>img{height:100%;aspect-ratio:auto}}
+.ficha summary{cursor:pointer;font:500 14px/1.3 var(--quasar);text-decoration:underline;text-underline-offset:3px}
+.ficha dl{margin:10px 0 0;display:grid;font-size:14px}
+.ficha dl>div{display:grid;grid-template-columns:112px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--linea)}
+.ficha dt{color:var(--suave)}
+.ficha dd{margin:0}
+.tamanos{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;min-width:0}
+.tamanos legend{padding:0;margin-bottom:6px;font:500 14px/1.2 var(--quasar)}
+.tamanos label{position:relative;cursor:pointer}
+.tamanos input{position:absolute;opacity:0;pointer-events:none}
+.tamanos span{display:grid;gap:4px;justify-items:center;padding:11px 4px;border-radius:14px;background:var(--blanco);box-shadow:inset 0 0 0 1.5px var(--linea)}
+.tamanos b{font:500 16px/1 var(--quasar)}
+.tamanos small{font:500 14px/1 var(--quasar);color:var(--suave)}
+.tamanos input:checked+span{box-shadow:inset 0 0 0 2px var(--negro);background:#FFFDF2}
+.tamanos input:focus-visible+span{outline:2px solid var(--negro);outline-offset:3px}
+.tamanos .off{cursor:not-allowed}
+.tamanos .off span{opacity:.5}
+.carrito{border-radius:var(--radio);box-shadow:inset 0 0 0 1.5px var(--negro);padding:14px 16px;display:grid;gap:10px}
+.carrito-t{font:500 17px/1.2 var(--quasar)}
+.linea-cafe{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid var(--linea)}
+.linea-cafe b{font:500 16px/1.25 var(--quasar)}
+.linea-cafe small{display:block;color:var(--suave);font-size:14px}
+.con-lata{border-radius:var(--radio);box-shadow:inset 0 0 0 1.5px var(--linea);padding:14px 16px}
+.con-lata summary{cursor:pointer;font:500 17px/1.3 var(--quasar)}
+.con-lata p{margin:6px 0 12px}
+@media (max-width:639px){.con-lata{padding:14px 12px}.con-lata .lata{grid-template-columns:84px minmax(0,1fr)}}
+
+/* café en la pantalla de pedidos: una línea por bolsa, con tamaño y molienda bien visibles */
+.bolsas{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.bolsas li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 12px;border-radius:12px;background:#EFE6DA;font:500 16px/1.25 var(--quasar)}
+.bolsas .n{font-size:20px}
+.bolsas .tam,.bolsas .mol{padding:3px 9px;border-radius:999px;background:var(--blanco);font-size:15px}
+.bolsas .mol{background:var(--negro);color:var(--blanco)}
+.aj-cafe{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:var(--gris)}
+.aj-cafe .tams{display:flex;flex-wrap:wrap;gap:8px 18px;padding-left:32px}

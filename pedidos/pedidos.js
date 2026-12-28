@@ -1,4 +1,4 @@
-// Pantalla de pedidos de latas: Diego (aprobar pagos, CLABE, días y cupo) y la sucursal (lista y entregada).
+// Pantalla de pedidos de latas y café en bolsa: Diego (aprobar pagos, CLABE, días y cupo) y la sucursal (lista y entregada).
 import { api, pesos, fechaLarga, hora12, esc, disponible } from "../latas/api.js?v=75f70e10";
 
 const $ = (s) => document.querySelector(s);
@@ -68,7 +68,7 @@ async function avisos() {
   const r = await llamar("/api/admin/resumen");
   pintarPestanas(r.por_revisar);
   const a = [];
-  if (!r.clabe_ok) a.push(`<p class="aviso rojo">Falta capturar la CLABE: la página de latas no recibe pedidos hasta que la pongas en <b>Ajustes</b>.</p>`);
+  if (!r.clabe_ok) a.push(`<p class="aviso rojo">Falta capturar la CLABE: la página no recibe pedidos hasta que la pongas en <b>Ajustes</b>.</p>`);
   if (r.aviso) a.push(`<p class="aviso">Quedan <b>${r.quedan}</b> latas vacías para vender (aviso a las ${r.ajustes.aviso_quedan}). ${r.quedan <= 0 ? "La página ya dice «Agotado»." : "Pide más o ajusta el número en Ajustes."}</p>`);
   $("#alerta").innerHTML = a.join("");
   return r;
@@ -94,6 +94,11 @@ const ventana = (v) => `${hora12(v.slice(0, 5))} a ${hora12(v.slice(6))}`;
 const estadoDe = (p) => (p.en_camino_en && p.estado === "lista" ? "En camino" : ESTADOS[p.estado]);
 const lineaEnvio = (p) => (p.tipo === "envio" ? `<div class="chico"><b>Envío</b> (zona ${p.entrega.zona}, ${pesos(p.envio)}) · ${esc(p.entrega.calle)}, ${esc(p.entrega.colonia)}, CP ${esc(p.entrega.cp)} · recibe ${esc(p.entrega.recibe)} <a href="tel:${esc(p.entrega.tel)}">${esc(p.entrega.tel)}</a></div>` : "");
 const listaLatas = (detalle) => Object.entries(detalle).map(([id, c]) => `${c} × ${esc(latas[id] || id)}`).join(" · ");
+// Pedidos con café: una línea por producto, con cantidad, tamaño y molienda bien visibles (si también lleva latas, van en la misma lista)
+const listaCafe = (p) => (p.cafe?.length ? `<ul class="bolsas">${p.cafe.map((l) => `<li><span class="n">${l.n} ×</span> ${esc(l.nombre)}
+  <span class="tam">${esc(l.tamano)}</span><span class="mol">${l.molienda === "en grano" ? "En grano" : `Moler para ${esc(l.molienda)}`}</span></li>`).join("")}
+  ${Object.entries(p.detalle).map(([id, c]) => `<li><span class="n">${c} ×</span> Lata ${esc(latas[id] || id)}</li>`).join("")}</ul>` : "");
+const soloLatas = (p) => (p.cafe?.length ? "" : listaLatas(p.detalle));
 const wa = (n) => `https://wa.me/52${n}`;
 
 function tarjetaAdmin(p) {
@@ -102,7 +107,8 @@ function tarjetaAdmin(p) {
   const vence = p.estado === "apartado" ? ` · vence ${new Date(p.vence).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" })}` : "";
   return `<article class="pedido">
     <div class="arriba"><b>${esc(p.nombre)}</b><span class="etiqueta ${p.estado}">${estadoDe(p)}${vence}</span></div>
-    <div>${listaLatas(p.detalle)} · <b>${pesos(p.total)}</b>${p.tipo === "envio" ? " (incluye envío)" : ""}</div>
+    ${listaCafe(p)}
+    <div>${soloLatas(p) ? `${soloLatas(p)} · ` : ""}<b>${pesos(p.total)}</b>${p.tipo === "envio" ? " (incluye envío)" : ""}</div>
     <div class="chico suave">${p.tipo === "envio" ? `Envío · ${fechaLarga(p.fecha)} · ${ventana(p.entrega.ventana)}` : `${esc(NOMBRES[p.sucursal])} · ${fechaLarga(p.fecha)} · ${hora12(p.hora)}`} · ${esc(p.folio)}</div>
     ${lineaEnvio(p)}
     <div class="chico"><a href="${wa(p.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${esc(p.whatsapp)}</a>${p.motivo ? ` · ${esc(p.motivo)}` : ""}</div>
@@ -173,8 +179,9 @@ async function vistaSucursal(v, silencio) {
   const bloque = (f, titulo) => {
     const todos = r.pedidos.filter((p) => p.fecha === f);
     const ps = todos.filter((p) => p.tipo !== "envio"), envios = todos.filter((p) => p.tipo === "envio");
-    const pend = todos.filter((p) => p.estado !== "entregada").reduce((s, p) => s + p.n_latas, 0);
-    return `<h2 class="h2" style="margin-top:18px">${titulo}</h2><p class="chico suave">${fechaLarga(f)} · ${pend} latas por entregar</p>
+    const faltan = todos.filter((p) => p.estado !== "entregada");
+    const pend = faltan.reduce((s, p) => s + p.n_latas, 0), bolsas = faltan.reduce((s, p) => s + (p.n_cafe || 0), 0);
+    return `<h2 class="h2" style="margin-top:18px">${titulo}</h2><p class="chico suave">${fechaLarga(f)} · ${pend} latas${bolsas ? ` y ${bolsas} ${bolsas === 1 ? "bolsa" : "bolsas"} de café` : ""} por entregar</p>
       <div class="lista">${ps.map(tarjetaSucursal).join("") || `<p class="suave">Sin pedidos para recoger.</p>`}</div>
       ${envios.length ? `<h3 class="h2" style="margin-top:14px;font-size:20px">Envíos · ${fechaLarga(f)}</h3>
         <p class="chico suave">Cuando salga: pide el repartidor en Lalamove o Uber (moto «Regular», o «Agrupado» si alcanza la ventana) y págalo con la tarjeta de CIMA.</p>
@@ -212,7 +219,8 @@ function tarjetaSucursal(p) {
     <button class="btn chico verde" data-a="entregada" data-f="${p.folio}">Entregada</button></div>`;
   return `<article class="pedido ${clase}">
     <div class="arriba"><span class="hora-grande">${hora12(p.hora)}</span><span class="etiqueta ${p.estado}">${ESTADOS[p.estado]}</span></div>
-    <div><b>${esc(p.nombre)}</b> · ${listaLatas(p.detalle)}</div>
+    <div><b>${esc(p.nombre)}</b>${soloLatas(p) ? ` · ${soloLatas(p)}` : ""}</div>
+    ${listaCafe(p)}
     <div class="chico suave">Pedido ${esc(p.folio)} · ${pesos(p.total)}</div>
     ${botones}
   </article>`;
@@ -226,7 +234,8 @@ function tarjetaEnvio(p) {
     : p.estado === "lista" ? `<button class="btn chico verde" data-a="entregada" data-f="${p.folio}">Entregada</button>` : "";
   return `<article class="pedido ${clase}">
     <div class="arriba"><span class="hora-grande">${ventana(e.ventana)}</span><span class="etiqueta ${p.estado}">${estadoDe(p)}</span></div>
-    <div><b>${esc(e.recibe)}</b> · ${listaLatas(p.detalle)}</div>
+    <div><b>${esc(e.recibe)}</b>${soloLatas(p) ? ` · ${soloLatas(p)}` : ""}</div>
+    ${listaCafe(p)}
     <div>${esc(e.calle)}, ${esc(e.colonia)}, CP ${esc(e.cp)}${e.referencias ? `<br><span class="chico suave">${esc(e.referencias)}</span>` : ""}</div>
     <div class="chico">Tel. de quien recibe: <a href="tel:${esc(e.tel)}">${esc(e.tel)}</a></div>
     <div class="chico suave">Pedido ${esc(p.folio)} · pagó ${esc(p.nombre)} · ${pesos(p.total)} con envío</div>
@@ -241,7 +250,7 @@ function vistaDias(v, r) {
       <div><b>${fechaLarga(d.fecha)}</b><br><span class="chico suave">${d.antes_de_abrir ? "Antes de abrir" : `${d.ocupado} de ${d.cupo} latas`}</span></div>
       <input type="number" min="0" max="1000" value="${d.cupo}" aria-label="Cupo del ${d.fecha}" data-s="${s.id}" data-f="${d.fecha}" data-cerrado="${d.cerrado ? 1 : 0}">
       <button class="btn chico ${d.cerrado ? "" : "linea"}" data-s="${s.id}" data-f="${d.fecha}" data-c="${d.cerrado ? 0 : 1}" data-cupo="${d.cupo_propio ? d.cupo : ""}">${d.cerrado ? "Abrir" : "Cerrar"}</button>
-    </div>`).join("")}</div>`).join("") + `<p class="chico suave" style="padding:16px 0 40px">Cambia el número para dar otro cupo ese día. «Cerrar» quita el día de la página.</p>`;
+    </div>`).join("")}</div>`).join("") + `<p class="chico suave" style="padding:16px 0 40px">Cambia el número para dar otro cupo de latas ese día (el café no gasta cupo). «Cerrar» quita el día para latas y café.</p>`;
   const guardar = async (datos) => {
     try { await llamar("/api/admin/dias", { metodo: "POST", datos }); toast("Guardado"); mostrar(true); } catch (e) { toast(e.message); }
   };
@@ -267,9 +276,13 @@ function vistaAjustes(v, r) {
     <label class="campo"><span>Avisarme cuando queden</span><input name="aviso_quedan" type="number" min="0" value="${a.aviso_quedan}"></label>
     <label class="campo"><span>Cupo normal por día y sucursal</span><input name="cupo_dia" type="number" min="0" value="${a.cupo_dia}"></label>
     <h2 class="h2" style="margin-top:12px">Qué se puede pedir</h2>
-    <p class="chico suave">Lo apagado se ve en la página como «Coming soon».</p>
+    <p class="chico suave">Las latas y sucursales apagadas se ven como «Coming soon».</p>
     ${r.activas.sucursales.map((x) => `<label class="check"><input type="checkbox" name="suc-${x.id}" ${x.activa ? "checked" : ""}><span>Sucursal ${esc(x.nombre)}</span></label>`).join("")}
     ${r.activas.latas.map((x) => `<label class="check"><input type="checkbox" name="lata-${x.id}" ${x.activa ? "checked" : ""}><span>Lata ${esc(x.nombre)}</span></label>`).join("")}
+    <h2 class="h2" style="margin-top:12px">Café en bolsa</h2>
+    <p class="chico suave">Apaga un café o un tamaño cuando se acabe: en la página se ve «Agotado».</p>
+    ${r.activas.cafes.map((c) => `<div class="aj-cafe"><label class="check"><input type="checkbox" name="cafe-${c.id}" ${c.activa ? "checked" : ""}><span><b>${esc(c.nombre)}</b></span></label>
+      <div class="tams">${c.tamanos.map((t) => `<label class="check"><input type="checkbox" name="tam-${c.id}/${esc(t.tamano)}" ${t.activa ? "checked" : ""}><span>${esc(t.tamano)} · $${t.precio}</span></label>`).join("")}</div></div>`).join("")}
     <h2 class="h2" style="margin-top:12px">Envío a domicilio</h2>
     <p class="chico suave">Sale de Polanco y usa el mismo cupo del día. Se pide con un día de anticipación. Zona 1: hasta 3 km · Zona 2: 3 a 7 km · Zona 3: 7 a 12 km · Zona 4: 12 a 15 km. Sin tarifa, esa zona no recibe envíos.</p>
     ${[1, 2, 3, 4].map((z) => `<label class="campo"><span>Tarifa zona ${z} (pesos; vacío = sin envío) · ${r.envio.cps[z] || 0} códigos postales</span><input name="tarifa_z${z}" type="number" min="0" max="5000" value="${r.envio.tarifas[z] || ""}"></label>`).join("")}
@@ -301,10 +314,17 @@ function vistaAjustes(v, r) {
     if (f.clabe.value.replace(/\D/g, "") !== a.clabe) datos.clabe = f.clabe.value;
     if (f.banco.value.trim() && f.banco.value !== a.banco) datos.banco = f.banco.value;
     if (f.beneficiario.value.trim() && f.beneficiario.value !== a.beneficiario) datos.beneficiario = f.beneficiario.value;
-    const activas = { sucursales: {}, latas: {} };
+    const activas = { sucursales: {}, latas: {}, cafes: {}, tamanos: {} };
     for (const x of r.activas.sucursales) if (f[`suc-${x.id}`].checked !== x.activa) activas.sucursales[x.id] = f[`suc-${x.id}`].checked;
     for (const x of r.activas.latas) if (f[`lata-${x.id}`].checked !== x.activa) activas.latas[x.id] = f[`lata-${x.id}`].checked;
-    if (Object.keys(activas.sucursales).length || Object.keys(activas.latas).length) datos.activas = activas;
+    for (const c of r.activas.cafes) {
+      if (f[`cafe-${c.id}`].checked !== c.activa) activas.cafes[c.id] = f[`cafe-${c.id}`].checked;
+      for (const t of c.tamanos) {
+        const k = `${c.id}/${t.tamano}`;
+        if (f[`tam-${k}`].checked !== t.activa) activas.tamanos[k] = f[`tam-${k}`].checked;
+      }
+    }
+    if (Object.values(activas).some((x) => Object.keys(x).length)) datos.activas = activas;
     for (const z of [1, 2, 3, 4]) {
       const t = f[`tarifa_z${z}`].value.trim() === "" ? null : +f[`tarifa_z${z}`].value;
       if (t !== (r.envio.tarifas[z] || null)) datos[`tarifa_z${z}`] = t;
