@@ -1,4 +1,4 @@
-// Pantalla de pedidos de latas y café en bolsa: Diego (aprobar pagos, CLABE, días y cupo) y la sucursal (lista y entregada).
+// Pantalla de pedidos de latas y café en bolsa: Diego (reembolsos, días y cupo) y la sucursal (lista y entregada).
 import { api, pesos, fechaLarga, hora12, esc, disponible } from "../latas/api.js?v=75f70e10";
 
 const $ = (s) => document.querySelector(s);
@@ -6,6 +6,7 @@ const SESION = "cima-pedidos-sesion", SUC = "cima-pedidos-sucursal";
 const NOMBRES = { polanco: "Polanco", roma: "Roma" };
 const ESTADOS = { apartado: "Esperando pago", por_revisar: "Por revisar", aprobado: "Pagado", lista: "Lista", entregada: "Entregada",
                   vencido: "Venció", rechazado: "Rechazado" };
+const ESTADOS_TARJETA = { apartado: "Pagando", por_revisar: "Lo revisa el banco", rechazado: "No pasó el pago", vencido: "No terminó de pagar" };
 let sesion = JSON.parse(localStorage.getItem(SESION) || "null");
 let pestana = null, latas = {}, timer = null, vistos = null, audio = null;
 
@@ -30,8 +31,7 @@ function salir() {
 }
 
 const PESTANAS = {
-  admin: [["revisar", "Por revisar"], ["sucursal", "Sucursal"], ["proximos", "Próximos"], ["dias", "Días y cupo"],
-          ["ajustes", "Ajustes"], ["todos", "Todos"]],
+  admin: [["proximos", "Próximos"], ["sucursal", "Sucursal"], ["dias", "Días y cupo"], ["ajustes", "Ajustes"], ["todos", "Todos"], ["revisar", "En revisión"]],
   sucursal: [["sucursal", "Pedidos"]],
 };
 
@@ -47,7 +47,7 @@ async function arrancar() {
   pintarPestanas();
   await mostrar();
   clearInterval(timer);
-  timer = setInterval(() => (["revisar", "sucursal"].includes(pestana) ? mostrar(true) : avisos()), 20000);
+  timer = setInterval(() => (["proximos", "revisar", "sucursal"].includes(pestana) ? mostrar(true) : avisos()), 20000);
 }
 
 function pintarPestanas(nRevisar) {
@@ -68,7 +68,7 @@ async function avisos() {
   const r = await llamar("/api/admin/resumen");
   pintarPestanas(r.por_revisar);
   const a = [];
-  if (!r.clabe_ok) a.push(`<p class="aviso rojo">Falta capturar la CLABE: la página no recibe pedidos hasta que la pongas en <b>Ajustes</b>.</p>`);
+  if (!r.tarjeta_ok) a.push(`<p class="aviso rojo">Falta conectar el pago con tarjeta: la página no recibe pedidos hasta entonces.</p>`);
   if (r.aviso) a.push(`<p class="aviso">Quedan <b>${r.quedan}</b> latas vacías para vender (aviso a las ${r.ajustes.aviso_quedan}). ${r.quedan <= 0 ? "La página ya dice «Agotado»." : "Pide más o ajusta el número en Ajustes."}</p>`);
   $("#alerta").innerHTML = a.join("");
   return r;
@@ -83,7 +83,7 @@ async function mostrar(silencio = false) {
     if (pestana === "dias") return vistaDias(v, r);
     if (pestana === "ajustes") return vistaAjustes(v, r);
     const { pedidos } = await llamar(`/api/admin/pedidos?vista=${pestana}`);
-    v.innerHTML = `<div class="lista">${pedidos.map(tarjetaAdmin).join("") || `<p class="suave">${pestana === "revisar" ? "No hay pagos por revisar." : "Nada por aquí."}</p>`}</div>`;
+    v.innerHTML = `<div class="lista">${pedidos.map(tarjetaAdmin).join("") || `<p class="suave">${pestana === "revisar" ? "No hay pagos en revisión. Los pagos con tarjeta se confirman solos." : "Nada por aquí."}</p>`}</div>`;
     v.onclick = accionAdmin;
   } catch (e) {
     if (!silencio) v.innerHTML = `<p class="aviso rojo">${esc(e.message)}</p>`;
@@ -91,28 +91,33 @@ async function mostrar(silencio = false) {
 }
 
 const ventana = (v) => `${hora12(v.slice(0, 5))} a ${hora12(v.slice(6))}`;
-const estadoDe = (p) => (p.en_camino_en && p.estado === "lista" ? "En camino" : ESTADOS[p.estado]);
+const estadoDe = (p) => (p.reembolso_en ? "Reembolsado" : p.medio === "tarjeta" && ESTADOS_TARJETA[p.estado] ? ESTADOS_TARJETA[p.estado] : p.en_camino_en && p.estado === "lista" ? "En camino" : ESTADOS[p.estado]);
 const lineaEnvio = (p) => (p.tipo === "envio" ? `<div class="chico"><b>Envío</b> (zona ${p.entrega.zona}, ${pesos(p.envio)}) · ${esc(p.entrega.calle)}, ${esc(p.entrega.colonia)}, CP ${esc(p.entrega.cp)} · recibe ${esc(p.entrega.recibe)} <a href="tel:${esc(p.entrega.tel)}">${esc(p.entrega.tel)}</a></div>` : "");
 const listaLatas = (detalle) => Object.entries(detalle).map(([id, c]) => `${c} × ${esc(latas[id] || id)}`).join(" · ");
 // Pedidos con café: una línea por producto, con cantidad, tamaño y molienda bien visibles (si también lleva latas, van en la misma lista)
 const listaCafe = (p) => (p.cafe?.length ? `<ul class="bolsas">${p.cafe.map((l) => `<li><span class="n">${l.n} ×</span> ${esc(l.nombre)}
-  <span class="tam">${esc(l.tamano)}</span><span class="mol">${l.molienda === "en grano" ? "En grano" : `Moler para ${esc(l.molienda)}`}</span></li>`).join("")}
+  <span class="tam">${esc(l.tamano)}</span>${l.tueste ? `<span class="mol">Tueste ${esc(l.tueste)}</span>` : ""}<span class="mol">${l.molienda === "en grano" ? "En grano" : `Moler para ${esc(l.molienda)}`}</span></li>`).join("")}
   ${Object.entries(p.detalle).map(([id, c]) => `<li><span class="n">${c} ×</span> Lata ${esc(latas[id] || id)}</li>`).join("")}</ul>` : "");
 const soloLatas = (p) => (p.cafe?.length ? "" : listaLatas(p.detalle));
 const wa = (n) => `https://wa.me/52${n}`;
 
 function tarjetaAdmin(p) {
-  const botones = ["por_revisar", "apartado"].includes(p.estado)
+  const tarjeta = p.medio === "tarjeta";
+  const botones = tarjeta
+    ? p.estado === "por_revisar" ? `<div class="acciones"><button class="btn chico rojo" data-a="rechazar" data-f="${p.folio}">Cancelar pedido</button></div>`
+      : ["aprobado", "lista", "entregada"].includes(p.estado) && !p.reembolso_en ? `<div class="acciones"><button class="btn chico linea" data-a="reembolsar" data-f="${p.folio}" data-total="${pesos(p.total)}" data-nombre="${esc(p.nombre)}">Reembolsar</button></div>` : ""
+    : ["por_revisar", "apartado"].includes(p.estado)
     ? `<div class="acciones"><button class="btn chico verde" data-a="aprobar" data-f="${p.folio}">Aprobar</button><button class="btn chico rojo" data-a="rechazar" data-f="${p.folio}">Rechazar</button></div>` : "";
-  const vence = p.estado === "apartado" ? ` · vence ${new Date(p.vence).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" })}` : "";
+  const vence = p.estado === "apartado" && !tarjeta ? ` · vence ${new Date(p.vence).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" })}` : "";
   return `<article class="pedido">
     <div class="arriba"><b>${esc(p.nombre)}</b><span class="etiqueta ${p.estado}">${estadoDe(p)}${vence}</span></div>
     ${listaCafe(p)}
     <div>${soloLatas(p) ? `${soloLatas(p)} · ` : ""}<b>${pesos(p.total)}</b>${p.tipo === "envio" ? " (incluye envío)" : ""}</div>
     <div class="chico suave">${p.tipo === "envio" ? `Envío · ${fechaLarga(p.fecha)} · ${ventana(p.entrega.ventana)}` : `${esc(NOMBRES[p.sucursal])} · ${fechaLarga(p.fecha)} · ${hora12(p.hora)}`} · ${esc(p.folio)}</div>
     ${lineaEnvio(p)}
-    <div class="chico"><a href="${wa(p.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${esc(p.whatsapp)}</a>${p.motivo ? ` · ${esc(p.motivo)}` : ""}</div>
-    ${p.comprobante ? `<button class="btn chico linea" data-a="ver" data-f="${p.folio}">Ver comprobante</button><div id="comp-${p.folio}"></div>` : p.estado === "apartado" ? `<p class="chico suave">Aún no sube comprobante.</p>` : ""}
+    <div class="chico"><a href="${wa(p.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${esc(p.whatsapp)}</a>${p.motivo && !p.reembolso_en ? ` · ${esc(p.motivo)}` : ""}</div>
+    <div class="chico suave">${tarjeta ? esc(p.tarjeta || "Tarjeta") : "Transferencia"}</div>
+    ${p.comprobante ? `<button class="btn chico linea" data-a="ver" data-f="${p.folio}">Ver comprobante</button><div id="comp-${p.folio}"></div>` : p.estado === "apartado" && !tarjeta ? `<p class="chico suave">Aún no sube comprobante.</p>` : ""}
     ${botones}
   </article>`;
 }
@@ -132,7 +137,11 @@ async function accionAdmin(e) {
     return;
   }
   let datos = {};
-  if (b.dataset.a === "rechazar") {
+  if (b.dataset.a === "reembolsar") {
+    if (!confirm(`¿Reembolsar ${b.dataset.total} a ${b.dataset.nombre}?\n\nMercado Pago regresa todo el dinero a su tarjeta y se cancela el pedido. No se puede deshacer.`)) return;
+  } else if (b.dataset.a === "rechazar" && b.textContent === "Cancelar pedido") {
+    if (!confirm(`¿Cancelar el pedido ${folio}? Si el banco lo aprueba después, el dinero se le regresa solo.`)) return;
+  } else if (b.dataset.a === "rechazar") {
     const motivo = prompt("¿Por qué se rechaza? (el cliente lo verá)", "No encontramos la transferencia con ese monto.");
     if (motivo === null) return;
     datos = { motivo };
@@ -140,7 +149,7 @@ async function accionAdmin(e) {
   b.disabled = true;
   try {
     await llamar(`/api/pedidos/${folio}/${b.dataset.a}`, { metodo: "POST", datos });
-    toast(b.dataset.a === "aprobar" ? "Aprobado: la sucursal ya lo ve y el cliente lo ve en su página." : "Rechazado: se liberó el lugar.");
+    toast(b.dataset.a === "reembolsar" ? "Reembolsado: el dinero va de regreso a su tarjeta." : b.dataset.a === "aprobar" ? "Aprobado: la sucursal ya lo ve y el cliente lo ve en su página." : "Rechazado: se liberó el lugar.");
     mostrar(true);
   } catch (err) {
     toast(err.message);
@@ -199,7 +208,7 @@ async function vistaSucursal(v, silencio) {
     if (!b) return;
     const p = r.pedidos.find((x) => x.folio === b.dataset.f);
     if (b.dataset.a === "en_camino" && !confirm(`Pide el repartidor en Lalamove o Uber: moto «Regular», o «Agrupado» si alcanza la ventana. Págalo con la tarjeta de CIMA.\n\nDirección: ${p.entrega.calle}, ${p.entrega.colonia}, CP ${p.entrega.cp}${p.entrega.referencias ? ` (${p.entrega.referencias})` : ""}\nRecibe: ${p.entrega.recibe} · ${p.entrega.tel}\n\n¿Ya salió con el repartidor?`)) return;
-    if (b.dataset.a === "entregada" && !confirm(`¿Entregaste el pedido ${p.folio} ${p.tipo === "envio" ? `a ${p.entrega.recibe}` : `a ${p.nombre}`}?\n\nRegístralo en Polo como venta pagada con TRANSFERENCIA: ${pesos(p.total)}${p.tipo === "envio" ? ` (incluye envío ${pesos(p.envio)})` : ""}.`)) return;
+    if (b.dataset.a === "entregada" && !confirm(`¿Entregaste el pedido ${p.folio} ${p.tipo === "envio" ? `a ${p.entrega.recibe}` : `a ${p.nombre}`}?\n\nRegístralo en Polo como venta pagada con TRANSFERENCIA (ya se cobró en línea; no lo pases por la terminal): ${pesos(p.total)}${p.tipo === "envio" ? ` (incluye envío ${pesos(p.envio)})` : ""}.`)) return;
     b.disabled = true;
     try {
       await llamar(`/api/pedidos/${p.folio}/${b.dataset.a}`, { metodo: "POST", datos: {} });
@@ -267,11 +276,7 @@ function vistaDias(v, r) {
 function vistaAjustes(v, r) {
   const a = r.ajustes;
   v.innerHTML = `<form id="aj" class="campos" style="padding-bottom:40px">
-    <h2 class="h2">Cuenta para transferencias</h2>
-    <label class="campo"><span>CLABE (18 dígitos)</span><input name="clabe" inputmode="numeric" autocomplete="off" maxlength="22" value="${esc(a.clabe)}"></label>
-    <label class="campo"><span>Banco</span><input name="banco" autocomplete="off" value="${esc(a.banco)}"></label>
-    <label class="campo"><span>A nombre de</span><input name="beneficiario" autocomplete="off" value="${esc(a.beneficiario)}"></label>
-    <h2 class="h2" style="margin-top:12px">Latas</h2>
+    <h2 class="h2">Latas</h2>
     <label class="campo"><span>Latas vacías que quedan para vender (hoy: ${r.quedan}; ya en pedidos: ${r.usadas})</span><input name="quedan" type="number" min="0" value="${r.quedan}"></label>
     <label class="campo"><span>Avisarme cuando queden</span><input name="aviso_quedan" type="number" min="0" value="${a.aviso_quedan}"></label>
     <label class="campo"><span>Cupo normal por día y sucursal</span><input name="cupo_dia" type="number" min="0" value="${a.cupo_dia}"></label>
@@ -311,9 +316,6 @@ function vistaAjustes(v, r) {
     const f = e.target.elements;
     const datos = { cupo_dia: +f.cupo_dia.value, aviso_quedan: +f.aviso_quedan.value };
     if (+f.quedan.value !== r.quedan) datos.quedan = +f.quedan.value;
-    if (f.clabe.value.replace(/\D/g, "") !== a.clabe) datos.clabe = f.clabe.value;
-    if (f.banco.value.trim() && f.banco.value !== a.banco) datos.banco = f.banco.value;
-    if (f.beneficiario.value.trim() && f.beneficiario.value !== a.beneficiario) datos.beneficiario = f.beneficiario.value;
     const activas = { sucursales: {}, latas: {}, cafes: {}, tamanos: {} };
     for (const x of r.activas.sucursales) if (f[`suc-${x.id}`].checked !== x.activa) activas.sucursales[x.id] = f[`suc-${x.id}`].checked;
     for (const x of r.activas.latas) if (f[`lata-${x.id}`].checked !== x.activa) activas.latas[x.id] = f[`lata-${x.id}`].checked;

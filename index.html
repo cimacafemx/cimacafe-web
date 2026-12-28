@@ -2,49 +2,90 @@
 <html lang="es-MX">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CIMA · Café en Polanco</title>
-<meta name="description" content="CIMA: café mexicano de especialidad, panadería y galletas. Virgilio 90, Polanco, CDMX. Pide en Uber Eats o Rappi.">
-<link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="apple-touch-icon" href="img/icono.png">
-<meta name="theme-color" content="#EDE6D6">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..600,100&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root{--negro:#000;--crema:#EDE6D6;--cielo:#B6DAED;--tinta:#1a1a1a}
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:48px 20px;
-    background:var(--crema);color:var(--tinta);font-family:"Inter Tight",system-ui,sans-serif;text-align:center;line-height:1.5}
-  .logo{width:min(260px,64vw);height:auto}
-  h1{font-family:"Fraunces",Georgia,serif;font-variation-settings:"SOFT" 100;font-weight:500;font-size:clamp(28px,5vw,40px);letter-spacing:-.01em;line-height:1.15}
-  p{font-size:17px;max-width:36ch;color:#444}
-  .datos{font-size:16px;color:var(--tinta)}
-  .datos b{font-weight:600}
-  .acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-  a.btn{display:inline-block;padding:12px 20px;border-radius:999px;background:var(--negro);color:var(--crema);text-decoration:none;font-weight:600;font-size:15px}
-  a.btn.line{background:transparent;color:var(--negro);border:1.5px solid var(--negro)}
-  a.btn.lata{background:#F5EB79;color:var(--negro);font-size:17px;padding:14px 26px}
-  a.btn.cafe{background:var(--cielo)}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CIMA · Café en la Ciudad de México</title>
+<meta name="description" content="Café mexicano en bolsa, galletas en lata y pan del día. Compra en línea o visítanos en Polanco y Roma.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="apple-touch-icon" href="/img/icono.png">
+<link rel="stylesheet" href="/css/sitio.css?v=30f6f79c">
 </head>
-<body>
-  <img class="logo" src="img/logo.png" alt="CIMA" width="1200" height="435">
-  <h1>Estamos preparando nuestra página.</h1>
-  <p>Mientras tanto, te esperamos en la barra o te llevamos tu café a domicilio.</p>
-  <div class="datos">
-    <p><b>Virgilio 90, Polanco, CDMX</b></p>
-    <p>Lunes a viernes 7:30 am – 8:30 pm<br>Sábado y domingo 8:30 am – 8:30 pm</p>
+<body class="sobre-foto">
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<p class="tira">Envío a domicilio desde $79, gratis desde $2,500</p>
+<header class="header">
+  <div class="env header-in">
+    <a class="marca" href="/" aria-label="CIMA, inicio"><img src="/img/logo.png" alt="CIMA" width="1200" height="435"></a>
+    <nav class="nav" aria-label="Principal"><a href="/cafe/">Café</a><a href="/latas/">Galletas en lata</a><a href="/menu/">Menú</a><a href="/panaderia/">Panadería</a><a href="/nosotros/">Nosotros</a><a href="/visitanos/">Visítanos</a></nav>
+    <div class="header-der">
+      <a class="btn-carrito" href="/carrito/" data-abrir-carrito><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="solo-pc">Carrito</span><span class="cuenta" data-cuenta hidden>0</span></a>
+      <button class="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="cortina"><span></span><span></span></button>
+    </div>
   </div>
-  <div class="acciones">
-    <a class="btn lata" href="latas/">Pide tu lata</a>
-    <a class="btn lata cafe" href="cafe/">Café en bolsa</a>
+</header>
+<div class="cortina" id="cortina" hidden>
+  <nav aria-label="Principal"><a href="/" aria-current="page">Inicio</a><a href="/cafe/">Café</a><a href="/latas/">Galletas en lata</a><a href="/menu/">Menú</a><a href="/panaderia/">Panadería</a><a href="/nosotros/">Nosotros</a><a href="/visitanos/">Visítanos</a></nav>
+  <p class="cortina-pie">Virgilio 90, Polanco<br>Insurgentes Sur 222, Roma Norte</p>
+</div>
+<main id="contenido">
+<section class="hero">
+  <img src="/fotos/cima-latte.jpg" alt="Preparando un latte en la barra de CIMA" width="1086" height="1448" fetchpriority="high">
+  <div class="hero-txt">
+    <h1>El café de nuestra barra, para tu casa</h1>
+    <a class="btn btn-blanco" href="/cafe/">Comprar café</a>
   </div>
-  <div class="acciones">
-    <a class="btn" href="https://www.ubereats.com/store-browse-uuid/2df044a5-8766-4504-a339-6cf8905414c2?diningMode=DELIVERY" target="_blank" rel="noopener">Uber Eats</a>
-    <a class="btn" href="https://www.rappi.com.mx/restaurantes/delivery/697573-cima-cafe" target="_blank" rel="noopener">Rappi</a>
-    <a class="btn line" href="https://www.instagram.com/cimacafe.mx/" target="_blank" rel="noopener">Instagram</a>
-    <a class="btn line" href="https://maps.google.com/?q=Virgilio+90,+Polanco,+CDMX" target="_blank" rel="noopener">Cómo llegar</a>
+</section>
+
+<section class="env sec">
+  <h2 class="h2 sec-tit">Café en bolsa</h2>
+  <div class="escaparate"><a href="/cafe/blend/"><span class="art-foto"><img src="/fotos/cafe-blend.webp" alt="Bolsa de café Blend de la casa de CIMA" width="760" height="1070" loading="lazy"></span><span class="esc-cab"><b>Blend de la casa</b><span data-desde="blend">Desde $155</span></span><span class="esc-nota">Chocolate, caramelo, avellana y nuez</span><span class="esc-suave">Tueste medio oscuro u oscuro</span></a><a href="/cafe/xochiltepec/"><span class="art-foto"><img src="/fotos/cafe-xochiltepec.webp" alt="Bolsa de café Xochiltepec de CIMA" width="760" height="1070" loading="lazy"></span><span class="esc-cab"><b>Xochiltepec</b><span data-desde="xochiltepec">Desde $215</span></span><span class="esc-nota">Durazno, chocolate de leche y caramelo</span><span class="esc-suave">Tueste medio oscuro</span></a><a href="/cafe/montana-roja/"><span class="art-foto"><img src="/fotos/cafe-montana-roja.webp" alt="Bolsa de café Montaña Roja de CIMA" width="760" height="1070" loading="lazy"></span><span class="esc-cab"><b>Montaña Roja</b><span data-desde="montana-roja">Desde $215</span></span><span class="esc-nota">Fresa, canela y caramelo</span><span class="esc-suave">Tueste medio oscuro</span></a><a href="/cafe/bosque-salvaje/"><span class="art-foto"><img src="/fotos/cafe-bosque-salvaje.webp" alt="Bolsa de café Bosque Salvaje de CIMA" width="760" height="1070" loading="lazy"></span><span class="esc-cab"><b>Bosque Salvaje</b><span data-desde="bosque-salvaje">Desde $215</span></span><span class="esc-nota">Avellana, canela y frutos deshidratados</span><span class="esc-suave">Tueste oscuro</span></a></div>
+  <p class="centro"><a class="btn btn-linea" href="/cafe/">Comprar café</a></p>
+</section>
+
+<section class="medio">
+  <div class="medio-txt">
+    <h2>Blend de la casa</h2>
+    <p>Chocolate, caramelo, avellana y nuez. Es el café de cada espresso que servimos. Elige tueste medio oscuro u oscuro.</p>
+    <a class="btn btn-blanco" href="/cafe/blend/">Comprar desde $155</a>
   </div>
+  <img src="/fotos/bolsa-blend.jpg" alt="Bolsa de Blend de la casa sobre café en grano" width="1200" height="1200" loading="lazy">
+</section>
+
+<section class="trio" aria-label="En la barra">
+  <a href="/menu/#nuevo" class="vaso v1"><img src="/fotos/menu/iced-pistache-latte.jpg" alt="" loading="lazy"><b>Pistache latte</b><span>Ver lo nuevo</span></a>
+  <a href="/menu/#nuevo" class="vaso v2"><img src="/fotos/menu/dirty-horhcata.jpg" alt="" loading="lazy"><b>Dirty horchata</b><span>Ver lo nuevo</span></a>
+  <a href="/menu/#matcha" class="vaso v3"><img src="/fotos/menu/iced-matcha-blueberry.jpg" alt="" loading="lazy"><b>Matcha blueberry</b><span>Ver matcha y chai</span></a>
+</section>
+
+<section class="env latas-sec">
+  <h2>Galletas en lata</h2>
+  <p>600 g de galleta para hasta 7 personas. Recoge en Polanco o Roma, o pídela a domicilio.</p>
+  <div class="latas-fila"><a href="/latas/"><img src="/fotos/chocolate-chip.jpg" alt="Galleta en lata Chocolate Chip de CIMA" width="640" height="640" loading="lazy"><b>Chocolate Chip</b><span data-precio="chocolate-chip">$490</span></a><a href="/latas/"><img src="/fotos/triple-chocolate.jpg" alt="Galleta en lata Triple Chocolate de CIMA" width="640" height="640" loading="lazy"><b>Triple Chocolate</b><span data-precio="triple-chocolate">$490</span></a><a href="/latas/"><img src="/fotos/red-velvet.jpg" alt="Galleta en lata Red Velvet de CIMA" width="640" height="640" loading="lazy"><b>Red Velvet</b><span data-precio="red-velvet">$590</span></a></div>
+  <a class="btn btn-negro" href="/latas/">Comprar latas</a>
+</section>
+
+<a class="plana" href="/panaderia/">
+  <img src="/fotos/cima-croissant.jpg" alt="Croissant recién salido del horno de CIMA" width="1125" height="1030" loading="lazy">
+  <span class="plana-txt"><b>Panadería</b><span>Croissants, roles y galletas que horneamos cada mañana.</span><u>Ver la panadería</u></span>
+</a>
+
+<section class="duo" aria-label="Sucursales">
+  <a href="/visitanos/#polanco"><img src="/fotos/sucursal-polanco.jpg" alt="Fachada de CIMA en Virgilio 90, Polanco" loading="lazy"><span class="plana-txt"><b>Polanco</b><span>Virgilio 90</span><u>Horario y cómo llegar</u></span></a>
+  <a href="/visitanos/#roma"><img src="/fotos/sucursal-roma.jpg" alt="Fachada de CIMA en Insurgentes Sur 222, Roma Norte" loading="lazy"><span class="plana-txt"><b>Roma</b><span>Insurgentes Sur 222</span><u>Horario y cómo llegar</u></span></a>
+</section>
+</main>
+<footer class="pie">
+  <div class="env">
+    <div class="pie-cols">
+      <div><h2>Polanco</h2><p><a href="https://maps.google.com/?q=Virgilio+90,+Polanco,+CDMX" target="_blank" rel="noopener">Virgilio 90</a><br>Lunes a viernes, 7:30 am a 8:30 pm<br>Sábado y domingo, 8:30 am a 8:30 pm</p></div>
+      <div><h2>Roma</h2><p><a href="https://maps.google.com/?q=Insurgentes+Sur+222,+Roma+Norte,+CDMX" target="_blank" rel="noopener">Insurgentes Sur 222, Roma Norte</a><br>Lunes a viernes, 7:30 am a 8:30 pm<br>Sábado y domingo, 8:30 am a 8:30 pm</p></div>
+      <div><h2>Comprar</h2><ul><li><a href="/cafe/">Café en bolsa</a></li><li><a href="/latas/">Galletas en lata</a></li><li><a href="https://www.ubereats.com/store-browse-uuid/2df044a5-8766-4504-a339-6cf8905414c2?diningMode=DELIVERY" target="_blank" rel="noopener">Uber Eats</a></li><li><a href="https://www.rappi.com.mx/restaurantes/delivery/697573-cima-cafe" target="_blank" rel="noopener">Rappi</a></li></ul></div>
+      <div><h2>CIMA</h2><ul><li><a href="/menu/">Menú</a></li><li><a href="/panaderia/">Panadería</a></li><li><a href="/nosotros/">Nosotros</a></li><li><a href="/visitanos/">Visítanos</a></li><li><a href="https://www.instagram.com/cimacafe.mx/" target="_blank" rel="noopener">Instagram</a></li><li><a href="/privacidad/">Aviso de privacidad</a></li></ul></div>
+    </div>
+    <div class="pie-base"><img class="pie-logo" src="/img/logo.png" alt="CIMA" width="1200" height="435"><span>© <span id="anio">2026</span> CIMA Café</span></div>
+  </div>
+</footer>
+<script src="/js/cima.js?v=9124d7c7" defer></script>
+<script type="module" src="/js/tienda.js?v=5c5fdd95"></script>
 </body>
 </html>

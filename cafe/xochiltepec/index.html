@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xochiltepec · CIMA</title>
+<meta name="description" content="Xochiltepec, café de Oaxaca. Durazno, Chocolate de leche, Caramelo.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="apple-touch-icon" href="/img/icono.png">
+<link rel="stylesheet" href="/css/sitio.css?v=30f6f79c">
+</head>
+<body class="">
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<p class="tira">Envío a domicilio desde $79, gratis desde $2,500</p>
+<header class="header">
+  <div class="env header-in">
+    <a class="marca" href="/" aria-label="CIMA, inicio"><img src="/img/logo.png" alt="CIMA" width="1200" height="435"></a>
+    <nav class="nav" aria-label="Principal"><a href="/cafe/" aria-current="page">Café</a><a href="/latas/">Galletas en lata</a><a href="/menu/">Menú</a><a href="/panaderia/">Panadería</a><a href="/nosotros/">Nosotros</a><a href="/visitanos/">Visítanos</a></nav>
+    <div class="header-der">
+      <a class="btn-carrito" href="/carrito/" data-abrir-carrito><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="solo-pc">Carrito</span><span class="cuenta" data-cuenta hidden>0</span></a>
+      <button class="menu-btn" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="cortina"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="cortina" id="cortina" hidden>
+  <nav aria-label="Principal"><a href="/">Inicio</a><a href="/cafe/" aria-current="page">Café</a><a href="/latas/">Galletas en lata</a><a href="/menu/">Menú</a><a href="/panaderia/">Panadería</a><a href="/nosotros/">Nosotros</a><a href="/visitanos/">Visítanos</a></nav>
+  <p class="cortina-pie">Virgilio 90, Polanco<br>Insurgentes Sur 222, Roma Norte</p>
+</div>
+<main id="contenido">
+<nav class="env migas" aria-label="Estás en"><a href="/cafe/">Café en bolsa</a><span aria-hidden="true">/</span><span>Xochiltepec</span></nav>
+<section class="env ficha" data-prod="xochiltepec">
+  <div class="galeria">
+    <div class="galeria-tiras">
+      <button type="button" data-ver="suelta" aria-pressed="true" aria-label="Ver la bolsa"><img class="bolsa-mini" src="/fotos/cafe-xochiltepec.webp" alt=""></button>
+      <button type="button" data-ver="llena" aria-pressed="false" aria-label="Ver la bolsa sobre café en grano"><img src="/fotos/bolsa-xochiltepec.jpg" alt=""></button>
+    </div>
+    <div class="galeria-foto">
+      <img class="suelta" src="/fotos/cafe-xochiltepec.webp" alt="Bolsa de café Xochiltepec de CIMA" width="760" height="1070" fetchpriority="high">
+      <img class="llena" src="/fotos/bolsa-xochiltepec.jpg" alt="Bolsa de Xochiltepec sobre café en grano" hidden loading="lazy">
+    </div>
+  </div>
+  <div class="ficha-txt">
+    <div><h1 class="h1">Xochiltepec</h1><p class="ficha-precio" data-unitario>$215</p></div>
+    <div><p class="ficha-notas">Durazno, chocolate de leche y caramelo</p><p>Un café dulce, de un solo origen. El dulzor recuerda a la cajeta.</p></div>
+    <form class="elegir" data-cafe="xochiltepec" data-nombre="Xochiltepec">
+      <fieldset class="tams"><legend class="oculto">Tamaño</legend><label><input type="radio" name="tamano" value="250 g" data-valor="215" checked><span>250 g<small data-precio="xochiltepec/250 g">$215</small></span></label><label><input type="radio" name="tamano" value="500 g" data-valor="395"><span>500 g<small data-precio="xochiltepec/500 g">$395</small></span></label><label><input type="radio" name="tamano" value="1 kg" data-valor="775"><span>1 kg<small data-precio="xochiltepec/1 kg">$775</small></span></label></fieldset><p class="ahorro" data-ahorro></p>
+      <p class="tueste-fijo"><input type="hidden" name="tueste" value="medio oscuro">Tueste medio oscuro</p>
+      <fieldset class="mols"><legend>Molienda</legend><div><label><input type="radio" name="molienda" value="en grano" checked><span>En grano</span></label><label><input type="radio" name="molienda" value="espresso"><span>Espresso</span></label><label><input type="radio" name="molienda" value="moka"><span>Moka</span></label><label><input type="radio" name="molienda" value="filtro"><span>Filtro</span></label><label><input type="radio" name="molienda" value="prensa francesa"><span>Prensa francesa</span></label></div></fieldset>
+      <div class="comprar">
+        <span class="contador"><button type="button" data-mas="-1" aria-label="Una bolsa menos">−</button><output data-cantidad aria-live="polite">1</output><button type="button" data-mas="1" aria-label="Una bolsa más">+</button></span>
+        <button class="btn btn-negro btn-ancho" type="submit" data-texto="Agregar al carrito">Agregar al carrito</button>
+      </div>
+    </form>
+    <div class="ficha-entrega"><p><b>A domicilio en CDMX</b> desde $79, con un día de anticipación. Gratis en compras desde $2,500.</p><p><b>En tienda:</b> también lo encuentras en CIMA Polanco y Roma.</p></div>
+    <div class="detalle"><dl><div><dt>Origen</dt><dd>Oaxaca</dd></div><div><dt>Tueste</dt><dd>Medio oscuro</dd></div><div><dt>Variedad</dt><dd>Bourbon, Caturra y Mundo Novo</dd></div><div><dt>Proceso</dt><dd>Lavado</dd></div><div><dt>Altura</dt><dd>1,400 a 1,600 msnm</dd></div></dl></div>
+  </div>
+</section>
+
+<section class="preparar"><div class="env">
+  <h2 class="h2">Cómo prepararlo en casa</h2>
+  <div class="metodos"><fieldset><legend class="oculto">Método</legend><div><label><input type="radio" name="metodo" value="espresso" data-receta="<b>18 g de café, 36 g en taza.</b> Entre 25 y 30 segundos." checked><span>Espresso</span></label><label><input type="radio" name="metodo" value="moka" data-receta="<b>Llena el filtro sin apretar</b> y usa agua caliente. Fuego bajo hasta que suba."><span>Moka</span></label><label><input type="radio" name="metodo" value="filtro" data-receta="<b>20 g de café, 320 g de agua.</b> Unos 3 minutos."><span>Filtro</span></label><label><input type="radio" name="metodo" value="prensa francesa" data-receta="<b>30 g de café, 450 g de agua.</b> 4 minutos y baja el émbolo."><span>Prensa francesa</span></label></div></fieldset><p class="receta-txt" data-receta-txt aria-live="polite"><b>18 g de café, 36 g en taza.</b> Entre 25 y 30 segundos.</p></div>
+</div></section>
+
+<section class="env sec">
+  <div class="sec-cab"><h2 class="h2">Otros cafés</h2><a class="link" href="/cafe/">Ver todo el café</a></div>
+  <div class="escaparate"><a href="/cafe/blend/"><span class="art-foto"><img src="/fotos/cafe-blend.webp" alt="Bolsa de café Blend de la casa de CIMA" width="760" height="1070" loading="lazy"></span><span class="esc-cab"><b>Blend de la casa</b><span data-desde="blend">Desde $155</span></span><span class="esc-nota">Chocolate, caramelo, avellana y nuez</span><span class="esc-suave">Tueste medio oscuro u oscuro</span></a><a href="/cafe/montana-roja/"><span class="art-foto"><img src="/fotos/cafe-montana-roja.webp" alt="Bolsa de café Montaña Roja de CIMA" width="760" height="1070" loading="lazy"></span><span class="esc-cab"><b>Montaña Roja</b><span data-desde="montana-roja">Desde $215</span></span><span class="esc-nota">Fresa, canela y caramelo</span><span class="esc-suave">Tueste medio oscuro</span></a><a href="/cafe/bosque-salvaje/"><span class="art-foto"><img src="/fotos/cafe-bosque-salvaje.webp" alt="Bolsa de café Bosque Salvaje de CIMA" width="760" height="1070" loading="lazy"></span><span class="esc-cab"><b>Bosque Salvaje</b><span data-desde="bosque-salvaje">Desde $215</span></span><span class="esc-nota">Avellana, canela y frutos deshidratados</span><span class="esc-suave">Tueste oscuro</span></a></div>
+</section>
+</main>
+<footer class="pie">
+  <div class="env">
+    <div class="pie-cols">
+      <div><h2>Polanco</h2><p><a href="https://maps.google.com/?q=Virgilio+90,+Polanco,+CDMX" target="_blank" rel="noopener">Virgilio 90</a><br>Lunes a viernes, 7:30 am a 8:30 pm<br>Sábado y domingo, 8:30 am a 8:30 pm</p></div>
+      <div><h2>Roma</h2><p><a href="https://maps.google.com/?q=Insurgentes+Sur+222,+Roma+Norte,+CDMX" target="_blank" rel="noopener">Insurgentes Sur 222, Roma Norte</a><br>Lunes a viernes, 7:30 am a 8:30 pm<br>Sábado y domingo, 8:30 am a 8:30 pm</p></div>
+      <div><h2>Comprar</h2><ul><li><a href="/cafe/">Café en bolsa</a></li><li><a href="/latas/">Galletas en lata</a></li><li><a href="https://www.ubereats.com/store-browse-uuid/2df044a5-8766-4504-a339-6cf8905414c2?diningMode=DELIVERY" target="_blank" rel="noopener">Uber Eats</a></li><li><a href="https://www.rappi.com.mx/restaurantes/delivery/697573-cima-cafe" target="_blank" rel="noopener">Rappi</a></li></ul></div>
+      <div><h2>CIMA</h2><ul><li><a href="/menu/">Menú</a></li><li><a href="/panaderia/">Panadería</a></li><li><a href="/nosotros/">Nosotros</a></li><li><a href="/visitanos/">Visítanos</a></li><li><a href="https://www.instagram.com/cimacafe.mx/" target="_blank" rel="noopener">Instagram</a></li><li><a href="/privacidad/">Aviso de privacidad</a></li></ul></div>
+    </div>
+    <div class="pie-base"><img class="pie-logo" src="/img/logo.png" alt="CIMA" width="1200" height="435"><span>© <span id="anio">2026</span> CIMA Café</span></div>
+  </div>
+</footer>
+<script src="/js/cima.js?v=9124d7c7" defer></script>
+<script type="module" src="/js/tienda.js?v=5c5fdd95"></script>
+</body>
+</html>
